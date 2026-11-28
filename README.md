@@ -27,7 +27,7 @@ Downloading a whole collection pack to get one game, or clicking through ad-ridd
 
 ## How it works
 
-Flemarr is a web app that runs in Docker on your own machine — a NAS, a home server or a PC — and that you open in your browser.
+Flemarr is a web app that runs in Docker on your own machine — a NAS, a home server or a PC — and that you open in your browser. It has no login: keep it on your home network ([security](./docs/security.md)).
 
 On first launch it asks one question: **where should downloaded games land?**
 
@@ -56,6 +56,8 @@ docker compose up -d
 ```
 
 Open `http://127.0.0.1:3000` — or `http://<server-address>:3000` from another machine, once `BIND_ADDR=0.0.0.0` is set.
+
+To upgrade: `docker compose pull && docker compose up -d`. Backing up, upgrading and going back to an older version: [docs/backup-and-upgrade.md](./docs/backup-and-upgrade.md). What changed in each version: [CHANGELOG.md](./CHANGELOG.md).
 
 ### Mounting your ROM library
 

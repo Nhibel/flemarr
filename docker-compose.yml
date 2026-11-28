@@ -35,6 +35,7 @@ services:
 
 volumes:
   flemarr-data:
-    # A fixed name, not prefixed with the stack name, so the migration steps
-    # in the README can address it whatever the stack is called.
+    # A fixed name, not prefixed with the stack name: the data survives a
+    # renamed stack, and docs/backup-and-upgrade.md can address the volume
+    # whatever the stack is called.
     name: flemarr-data

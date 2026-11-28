@@ -1,0 +1,41 @@
+# Changelog
+
+Every version published as a Docker image (`ghcr.io/nhibel/flemarr`). Upgrading keeps your data; see [docs/backup-and-upgrade.md](./docs/backup-and-upgrade.md).
+
+## 0.1.6 — 2026-11-28
+
+- The settings show the running version at the bottom.
+- The image reports its health to Docker, Portainer or Uptime Kuma, from `/api/health`.
+- New page: [backup, upgrade and rollback](./docs/backup-and-upgrade.md).
+- Removed: the code that moved an install made under the app's former name, rom-curator. The `ROM_CURATOR_DATA_DIR` variable is no longer read.
+
+## 0.1.5 — 2026-11-28
+
+- **Tout rattacher**: attach every file absent from the DAT in one dialog. A file is ticked by default only when its title is exactly that of one game you do not own yet.
+- archive.org uploads named before No-Intro changed a game's language list are found again (1080° Snowboarding on N64, for one).
+
+## 0.1.4 — 2026-11-24
+
+- NES files with an iNES header are recognised: the DAT gives the CRC of the ROM without its 16-byte header.
+- Downloaded NES files keep their iNES header, which most emulators need.
+
+## 0.1.3 — 2026-11-24
+
+- A scan list unfolds from its tag in the summary. Attached files are counted apart from the files found in the DAT.
+
+## 0.1.2 — 2026-11-23
+
+- Disc tracks with the same content under several names (common on PlayStation and Saturn) are no longer offered a rename to another game's name.
+- Renames go through for every file they can, and list the ones skipped with the reason.
+- A file absent from the DAT, usually another version of a game, can be attached to that game: shown as "Autre version" and counted as owned. Database upgrade: one new table.
+- The progress of a scan or a download reconnects after a cut instead of reporting the job as lost.
+- The arm64 image is built on a native arm64 machine.
+
+## 0.1.1 — 2026-11-23
+
+- Fresh1G1R DATs are read from its GitHub releases.
+- The server logs every step, so a deployed instance can be diagnosed from `docker logs`.
+
+## 0.1.0 — 2026-11-23
+
+First published image, for amd64 and arm64.

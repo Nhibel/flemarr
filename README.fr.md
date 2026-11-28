@@ -27,7 +27,7 @@ Télécharger un pack complet pour récupérer un seul jeu, ou passer par des si
 
 ## Comment ça marche
 
-Flemarr est une application web qui tourne dans Docker sur ta propre machine (un NAS, un serveur maison ou un PC), et que tu ouvres dans ton navigateur.
+Flemarr est une application web qui tourne dans Docker sur ta propre machine (un NAS, un serveur maison ou un PC), et que tu ouvres dans ton navigateur. Elle n'a pas de connexion par mot de passe : garde-la sur ton réseau domestique ([sécurité](./docs/security.md), en anglais).
 
 Au premier lancement, elle pose une seule question : **où doivent arriver les jeux téléchargés ?**
 
@@ -56,6 +56,8 @@ docker compose up -d
 ```
 
 Ouvre `http://127.0.0.1:3000`, ou `http://<adresse-du-serveur>:3000` depuis une autre machine une fois `BIND_ADDR=0.0.0.0` réglé.
+
+Pour mettre à jour : `docker compose pull && docker compose up -d`. Sauvegarder, mettre à jour et revenir à une version précédente (en anglais) : [docs/backup-and-upgrade.md](./docs/backup-and-upgrade.md). Ce qui change à chaque version : [CHANGELOG.md](./CHANGELOG.md).
 
 ### Monter ta collection
 
