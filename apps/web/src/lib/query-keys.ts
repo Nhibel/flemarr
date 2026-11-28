@@ -12,6 +12,7 @@ import type { Fresh1g1rPreset } from '@shared/fresh1g1r.js';
  */
 export const queryKeys = {
   settings: () => ['settings'] as const,
+  health: () => ['health'] as const,
   dats: () => ['dats'] as const,
   games: (datId: string) => ['games', datId] as const,
   gameLinks: (datId: string) => ['game-links', datId] as const,

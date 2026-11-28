@@ -12,6 +12,7 @@ import { SystemPathsSection } from './SystemPathsSection.js';
 import { TopologySection } from './TopologySection.js';
 import { AutoConvertChdSection } from './AutoConvertChdSection.js';
 import { AppearanceSection } from './AppearanceSection.js';
+import { AppVersion } from './AppVersion.js';
 
 interface Props {
   onClose: () => void;
@@ -108,6 +109,7 @@ export function SettingsPage({ onClose, onLexique, theme, onSetTheme }: Props) {
         saving={mutation.isPending}
         onSave={mutation.mutate}
       />
+      <AppVersion />
     </main>
   );
 }

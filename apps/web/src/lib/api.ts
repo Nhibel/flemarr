@@ -9,6 +9,8 @@ import {
 import type { DatUploadResponse, GamesResponse, ListDatsResponse } from '@shared/api.js';
 import { scanJobSchema, renameResultSchema, lastScanResponseSchema } from '@shared/scan.js';
 import { gameLinksResponseSchema } from '@shared/game-link.js';
+import { healthResponseSchema } from '@shared/health.js';
+import type { HealthResponse } from '@shared/health.js';
 import type { GameLink, SaveGameLinksRequest } from '@shared/game-link.js';
 import type { ScanJob, RenameRequest, RenameResult, LastScan } from '@shared/scan.js';
 import {
@@ -113,6 +115,11 @@ export async function fetchLastScan(datId: string): Promise<LastScan | null> {
 
 function gameLinkUrl(datId: string, fileCrc: string): string {
   return `/api/dats/${encodeURIComponent(datId)}/links/${encodeURIComponent(fileCrc)}`;
+}
+
+export async function fetchHealth(): Promise<HealthResponse> {
+  const res = await fetch('/api/health');
+  return parseResponse(res, healthResponseSchema);
 }
 
 export async function fetchGameLinks(datId: string): Promise<GameLink[]> {
