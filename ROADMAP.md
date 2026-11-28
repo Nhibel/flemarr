@@ -724,9 +724,12 @@ a rename batch refused because of one duplicate.
       left out of the missing games. Single-file games only, no renaming.
 - [x] **Streams reopen** after a cut, instead of reporting a running job as lost.
 - [x] **arm64 built natively** in the publish workflow.
-- [ ] The publish workflow has run on a tag (the arm64 change cannot be tried
-      without one).
-- [ ] The tester confirms. The cause of their fetch errors is not known.
+- [x] The publish workflow has run on a tag: 0.1.3 to 0.1.5 were built on
+      native amd64 and arm64 runners.
+
+Closed on 2026-11-28 without the tester's confirmation: no news from them
+yet. The cause of their fetch errors is not known; if they come back, they
+are a bug of their own, not a reason to reopen this phase.
 
 Left for later: identifying those files with a complete No-Intro set
 (libretro-database) and suggesting links from Retool's clone lists, which know
