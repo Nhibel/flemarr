@@ -17,7 +17,6 @@ import {
   maybeConvertGameForBrowser,
 } from './chd-conversion.js';
 import { BROWSER_STAGING_DIR, downloadJobs } from './job-store.js';
-import { removeLegacyStagingDirs } from './legacy-staging.js';
 import { isStagingDirShared, removeStagingDirIfEmpty } from './staging-cleanup.js';
 import { LIBRARY_STAGING_DIR_NAME } from '@/lib/staging-dir.js';
 import type { DownloadItemState, DownloadJobState } from './job-store.js';
@@ -62,7 +61,6 @@ export async function startDownload(request: DownloadRequest): Promise<string> {
   }
 
   evictOldJobs();
-  await removeLegacyStagingDirs(target === 'server' ? destinationDir : undefined);
   const jobId = randomUUID();
   const controller = new AbortController();
 

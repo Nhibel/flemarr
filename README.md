@@ -101,8 +101,6 @@ docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 
 The first build takes a few minutes. In Portainer (_Repository_ mode), add `docker-compose.build.yml` under _Additional paths_.
 
-Coming from rom-curator, the app's former name? See [docs/migrating-from-rom-curator.md](./docs/migrating-from-rom-curator.md).
-
 ## Troubleshooting
 
 ```bash
