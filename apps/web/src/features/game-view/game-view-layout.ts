@@ -78,9 +78,12 @@ export const LAYOUT_CLASS: Record<Layout, { main: string; aside: string; content
 };
 
 export const LAYOUT_VARIANTS = {
-  stack: { header: 'row', tabs: 'horizontal', filterMenus: 'popover' },
-  side: { header: 'stacked', tabs: 'vertical', filterMenus: 'inline' },
-} as const satisfies Record<Layout, { header: string; tabs: string; filterMenus: string }>;
+  stack: { header: 'row', tabs: 'horizontal', filterMenus: 'popover', pagination: 'below' },
+  side: { header: 'stacked', tabs: 'vertical', filterMenus: 'inline', pagination: 'inCard' },
+} as const satisfies Record<
+  Layout,
+  { header: string; tabs: string; filterMenus: string; pagination: string }
+>;
 
 /** Which of the two layouts the viewport calls for, following resizes. */
 export function useLayout(): Layout {

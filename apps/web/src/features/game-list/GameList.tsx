@@ -1,4 +1,5 @@
 import { useRef, useState, useCallback, useEffect } from 'react';
+import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { css } from '@/styled-system/css';
 import { GameRow } from './GameRow.js';
@@ -37,7 +38,15 @@ interface Props {
   search: string;
   onSearch: (v: string) => void;
   totalGames: number;
+  /**
+   * `inCard` for the game view's sidebar layout: the list fills the column
+   * and the pagination sits in its own foot, so the card's bottom edge lines
+   * up with the selection dock beside it.
+   */
+  pagination?: PaginationPlacement;
 }
+
+export type PaginationPlacement = 'below' | 'inCard';
 
 const pageBtnClass = css({
   px: '3',
@@ -54,6 +63,119 @@ const pageBtnClass = css({
   _disabled: { opacity: 0.4, cursor: 'default', shadow: 'none', _hover: { bg: 'bg.surface' } },
 });
 
+const listboxBelowClass = css({
+  // Flex child, not a viewport-relative calc — an earlier version
+  // subtracted a fixed rem budget from 100vh for "everything else
+  // on screen", but that budget was tuned against one specific
+  // window (1400×900) and either overflowed (more chrome added
+  // above/below) or hit its floor and showed as few as 3 rows on a
+  // short screen (Steam Deck's ~800px).
+  //
+  // flexGrow: 0 (not 1) — this box sizes to its own content (however
+  // many rows actually render) and only *shrinks* under pressure; a
+  // short filtered list no longer stretches to fill the whole tab on
+  // a tall screen just because the space is there. flexShrink: 1 is
+  // what actually bounds it to "whatever's left" when content is
+  // taller than available space (every sibling in the parent tab
+  // panel — App.tsx — is pinned to its natural size, so this is the
+  // only thing left to shrink); minHeight overrides a flex item's
+  // normal content-based shrink floor so that shrinking — and the
+  // overflowY below — can actually kick in instead of forcing the
+  // page itself to grow past the viewport.
+  //
+  // The 180px floor on minHeight is a *different* bound, on top of
+  // that: on a short viewport with a lot of filter chrome above
+  // (Steam Deck's ~800px, wrapped filter rows), shrinking with no
+  // floor at all could squeeze this down to a sliver — unusable,
+  // not just cramped. 180px keeps the list itself always usable;
+  // the page (already scrollable — see the 100dvh container in
+  // App.tsx) scrolls a little further to reach the footer below
+  // instead.
+  flexGrow: '0',
+  flexShrink: '1',
+  flexBasis: 'auto',
+  minHeight: '180px',
+  overflowY: 'auto',
+  bg: 'bg.surface',
+  // A floating surface: shadow and tone for depth, no 1px outline,
+  // and literal-px radii so they don't scale with the live
+  // font-size control. The small padding is what lets each row's
+  // inset selection highlight (GameRow) stay clear of these
+  // rounded corners.
+  borderRadius: '18px',
+  shadow: 'md',
+  p: '1',
+  outline: 'none',
+  _focusVisible: {
+    ring: '2px',
+    ringColor: 'accent.subtleBorder',
+    ringOffset: '2px',
+    _nightdrive: { ringColor: '#37EBF3' },
+    _contraste: { ringColor: '#37EBF3' },
+  },
+});
+
+const LISTBOX_CLASS: Record<PaginationPlacement, string> = {
+  below: listboxBelowClass,
+  // Inside the card: the card draws the surface, this only scrolls.
+  inCard: css({
+    flex: '1',
+    minHeight: '0',
+    overflowY: 'auto',
+    p: '1',
+    outline: 'none',
+  }),
+};
+
+const paginationRaw = css.raw({
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: '4',
+  fontSize: 'sm',
+  color: 'fg.muted',
+  flexShrink: '0',
+});
+
+const PAGINATION_CLASS: Record<PaginationPlacement, string> = {
+  below: css(paginationRaw, { mt: '2' }),
+  inCard: css(paginationRaw, { py: '2' }),
+};
+
+// The surface the listbox draws itself below, here around the listbox and
+// the pagination together. It fills the column, down to the dock's line.
+// The focus ring moves here too: the listbox's own offset ring would be
+// cut by the card's rounded clip.
+const cardClass = css({
+  flex: '1',
+  minHeight: '180px',
+  display: 'flex',
+  flexDirection: 'column',
+  overflow: 'hidden',
+  bg: 'bg.surface',
+  borderRadius: '18px',
+  shadow: 'md',
+  '&:has([role=listbox]:focus-visible)': {
+    ring: '2px',
+    ringColor: 'accent.subtleBorder',
+    ringOffset: '2px',
+    _nightdrive: { ringColor: '#37EBF3' },
+    _contraste: { ringColor: '#37EBF3' },
+  },
+});
+
+/** The card around the list and its pagination, or nothing when below. */
+function ListFrame({
+  placement,
+  children,
+}: {
+  placement: PaginationPlacement;
+  children: ReactNode;
+}) {
+  if (placement === 'below') return <>{children}</>;
+  return <div className={cardClass}>{children}</div>;
+}
+
 export function GameList({
   datId,
   games,
@@ -63,6 +185,7 @@ export function GameList({
   search,
   onSearch,
   totalGames,
+  pagination = 'below',
 }: Props) {
   const listRef = useRef<HTMLDivElement>(null);
   const [focusedIndex, setFocusedIndex] = useState<number>(-1);
@@ -286,150 +409,91 @@ export function GameList({
     <>
       {toolbar}
 
-      <div
-        role="listbox"
-        aria-label="Liste des jeux"
-        tabIndex={0}
-        onKeyDown={handleKeyDown}
-        onFocus={() => {
-          if (resolvedFocus < 0 && pageItems.length > 0) setFocusedIndex(0);
-        }}
-        className={css({
-          // Flex child, not a viewport-relative calc — an earlier version
-          // subtracted a fixed rem budget from 100vh for "everything else
-          // on screen", but that budget was tuned against one specific
-          // window (1400×900) and either overflowed (more chrome added
-          // above/below) or hit its floor and showed as few as 3 rows on a
-          // short screen (Steam Deck's ~800px).
-          //
-          // flexGrow: 0 (not 1) — this box sizes to its own content (however
-          // many rows actually render) and only *shrinks* under pressure; a
-          // short filtered list no longer stretches to fill the whole tab on
-          // a tall screen just because the space is there. flexShrink: 1 is
-          // what actually bounds it to "whatever's left" when content is
-          // taller than available space (every sibling in the parent tab
-          // panel — App.tsx — is pinned to its natural size, so this is the
-          // only thing left to shrink); minHeight overrides a flex item's
-          // normal content-based shrink floor so that shrinking — and the
-          // overflowY below — can actually kick in instead of forcing the
-          // page itself to grow past the viewport.
-          //
-          // The 180px floor on minHeight is a *different* bound, on top of
-          // that: on a short viewport with a lot of filter chrome above
-          // (Steam Deck's ~800px, wrapped filter rows), shrinking with no
-          // floor at all could squeeze this down to a sliver — unusable,
-          // not just cramped. 180px keeps the list itself always usable;
-          // the page (already scrollable — see the 100dvh container in
-          // App.tsx) scrolls a little further to reach the footer below
-          // instead.
-          flexGrow: '0',
-          flexShrink: '1',
-          flexBasis: 'auto',
-          minHeight: '180px',
-          overflowY: 'auto',
-          bg: 'bg.surface',
-          // A floating surface: shadow and tone for depth, no 1px outline,
-          // and literal-px radii so they don't scale with the live
-          // font-size control. The small padding is what lets each row's
-          // inset selection highlight (GameRow) stay clear of these
-          // rounded corners.
-          borderRadius: '18px',
-          shadow: 'md',
-          p: '1',
-          outline: 'none',
-          _focusVisible: {
-            ring: '2px',
-            ringColor: 'accent.subtleBorder',
-            ringOffset: '2px',
-            _nightdrive: { ringColor: '#37EBF3' },
-            _contraste: { ringColor: '#37EBF3' },
-          },
-        })}
-      >
-        <div ref={listRef}>
-          {pageItems.map((game, i) => (
-            <GameRow
-              key={game.id}
-              game={game}
-              isSelected={selected.has(game.id)}
-              isFocused={resolvedFocus === i}
-              // POINTERDOWN, not click, and this is the whole fix.
-              //
-              // A row is a plain, non-focusable div, so pressing one moves
-              // the browser's focus to the nearest focusable ancestor —
-              // this listbox — not to the row. The listbox's onFocus below
-              // then falls back to "focus row 0" whenever nothing was
-              // focused yet (the first press after mounting, and the first
-              // press after Suivant/Précédent, which reset the index to
-              // -1), and the effect above scrolls row 0 into view.
-              //
-              // All of that happens while the button is still down. The
-              // list has therefore scrolled to the top before the user
-              // releases, so mouseup lands on a different row and the
-              // click fires on their common ancestor — the listbox —
-              // instead of on a row. The result the user sees: the row is
-              // not selected AND the list jumps back to the start.
-              //
-              // Claiming the index on click was the previous attempt at
-              // this and could not work: that click never reaches a row.
-              // pointerdown runs before the focus moves, so onFocus finds
-              // an index already set and leaves it alone.
-              onPointerDown={() => setFocusedIndex(i)}
-              onToggle={(id) => {
-                // Still set here for the paths that produce no pointerdown
-                // at all: a synthetic click, and assistive tech that
-                // activates the row directly.
-                setFocusedIndex(i);
-                onToggle(id);
-              }}
-              mode={mode}
-              boxartSrc={
-                details?.get(game.id)?.hasBoxart ? gameBoxartUrl(datId, game.id) : undefined
-              }
-              ownership={ownership?.get(game.id)}
-            />
-          ))}
-        </div>
-      </div>
-
-      {pageCount > 1 && (
+      <ListFrame placement={pagination}>
         <div
-          className={css({
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '4',
-            mt: '2',
-            fontSize: 'sm',
-            color: 'fg.muted',
-            flexShrink: '0',
-          })}
+          role="listbox"
+          aria-label="Liste des jeux"
+          tabIndex={0}
+          onKeyDown={handleKeyDown}
+          onFocus={() => {
+            if (resolvedFocus < 0 && pageItems.length > 0) setFocusedIndex(0);
+          }}
+          className={LISTBOX_CLASS[pagination]}
         >
-          <button
-            type="button"
-            className={pageBtnClass}
-            disabled={page === 0}
-            onClick={() => goToPage('prev')}
-          >
-            ‹ Précédent
-          </button>
-          {/* Counts in mono — they are technical data, and the fixed
+          <div ref={listRef}>
+            {pageItems.map((game, i) => (
+              <GameRow
+                key={game.id}
+                game={game}
+                isSelected={selected.has(game.id)}
+                isFocused={resolvedFocus === i}
+                // POINTERDOWN, not click, and this is the whole fix.
+                //
+                // A row is a plain, non-focusable div, so pressing one moves
+                // the browser's focus to the nearest focusable ancestor —
+                // this listbox — not to the row. The listbox's onFocus below
+                // then falls back to "focus row 0" whenever nothing was
+                // focused yet (the first press after mounting, and the first
+                // press after Suivant/Précédent, which reset the index to
+                // -1), and the effect above scrolls row 0 into view.
+                //
+                // All of that happens while the button is still down. The
+                // list has therefore scrolled to the top before the user
+                // releases, so mouseup lands on a different row and the
+                // click fires on their common ancestor — the listbox —
+                // instead of on a row. The result the user sees: the row is
+                // not selected AND the list jumps back to the start.
+                //
+                // Claiming the index on click was the previous attempt at
+                // this and could not work: that click never reaches a row.
+                // pointerdown runs before the focus moves, so onFocus finds
+                // an index already set and leaves it alone.
+                onPointerDown={() => setFocusedIndex(i)}
+                onToggle={(id) => {
+                  // Still set here for the paths that produce no pointerdown
+                  // at all: a synthetic click, and assistive tech that
+                  // activates the row directly.
+                  setFocusedIndex(i);
+                  onToggle(id);
+                }}
+                mode={mode}
+                boxartSrc={
+                  details?.get(game.id)?.hasBoxart ? gameBoxartUrl(datId, game.id) : undefined
+                }
+                ownership={ownership?.get(game.id)}
+              />
+            ))}
+          </div>
+        </div>
+
+        {pageCount > 1 && (
+          <div className={PAGINATION_CLASS[pagination]}>
+            <button
+              type="button"
+              className={pageBtnClass}
+              disabled={page === 0}
+              onClick={() => goToPage('prev')}
+            >
+              ‹ Précédent
+            </button>
+            {/* Counts in mono — they are technical data, and the fixed
               advance stops the whole row from shifting as the numbers
               change width between pages. */}
-          <span className={css({ fontFamily: 'mono', fontSize: 'xs', color: 'fg.data' })}>
-            {start + 1}–{Math.min(start + pageItems.length, total)} sur {total}
-            {' · '}page {page + 1} / {pageCount}
-          </span>
-          <button
-            type="button"
-            className={pageBtnClass}
-            disabled={page >= pageCount - 1}
-            onClick={() => goToPage('next')}
-          >
-            Suivant ›
-          </button>
-        </div>
-      )}
+            <span className={css({ fontFamily: 'mono', fontSize: 'xs', color: 'fg.data' })}>
+              {start + 1}–{Math.min(start + pageItems.length, total)} sur {total}
+              {' · '}page {page + 1} / {pageCount}
+            </span>
+            <button
+              type="button"
+              className={pageBtnClass}
+              disabled={page >= pageCount - 1}
+              onClick={() => goToPage('next')}
+            >
+              Suivant ›
+            </button>
+          </div>
+        )}
+      </ListFrame>
     </>
   );
 }

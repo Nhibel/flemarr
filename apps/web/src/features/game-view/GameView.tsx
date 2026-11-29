@@ -258,6 +258,7 @@ export function GameView({
               search={filterState.search}
               onSearch={setSearch}
               totalGames={games.length}
+              pagination={LAYOUT_VARIANTS[layout].pagination}
             />
             {/* Under the list in a column; at the foot of the sidebar
                   otherwise, where the list's full height leaves no room. */}
