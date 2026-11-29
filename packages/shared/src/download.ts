@@ -145,6 +145,12 @@ export const downloadEventSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('game-convert-failed'), gameId: z.string(), reason: z.string() }),
   z.object({ type: z.literal('cancelled') }),
   z.object({ type: z.literal('complete') }),
-  z.object({ type: z.literal('error'), message: z.string() }),
+  z.object({
+    type: z.literal('error'),
+    message: z.string(),
+    // The server no longer knows the job: it restarted, and jobs live in
+    // memory only. The client keeps what it saw instead of wiping the card.
+    code: z.literal('job-not-found').optional(),
+  }),
 ]);
 export type DownloadEvent = z.infer<typeof downloadEventSchema>;

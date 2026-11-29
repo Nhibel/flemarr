@@ -4,15 +4,22 @@ const POLL_MS = 100;
 
 // Cloudflare drops a proxied connection that carries no byte for ~100 s. A
 // CHD conversion or a slow file can stay that long without an event, so a
-// silent stream gets an SSE comment line, which EventSource ignores.
+// silent stream gets a named `ping` event. Named, not an SSE comment: the
+// client counts it as a sign of life, and reconnects when even pings stop
+// (a dev proxy can hold a dead connection open forever).
 export const KEEP_ALIVE_MS = 30_000;
+
+/** The error event of a job this server does not know (it restarted since). */
+export function jobNotFoundEvent(jobId: string) {
+  return { type: 'error', code: 'job-not-found', message: `Job ${jobId} not found` } as const;
+}
 
 interface EventJob {
   events: readonly unknown[];
 }
 
 /** The calls the loop makes on a Hono SSE stream. */
-type JobStream = Pick<SSEStreamingApi, 'writeSSE' | 'write' | 'sleep'>;
+type JobStream = Pick<SSEStreamingApi, 'writeSSE' | 'sleep'>;
 
 /**
  * Streams a job's buffered events as they arrive, until the job is
@@ -37,7 +44,7 @@ export async function streamJobEvents<Job extends EventJob>(
   for (;;) {
     const job = findJob(jobId);
     if (job === undefined) {
-      await send({ type: 'error', message: `Job ${jobId} not found` });
+      await send(jobNotFoundEvent(jobId));
       return;
     }
 
@@ -49,7 +56,7 @@ export async function streamJobEvents<Job extends EventJob>(
     if (isFinished(job)) return;
 
     if (now() - lastWrite >= KEEP_ALIVE_MS) {
-      await stream.write(': ping\n\n');
+      await stream.writeSSE({ event: 'ping', data: '' });
       lastWrite = now();
     }
     await stream.sleep(POLL_MS);

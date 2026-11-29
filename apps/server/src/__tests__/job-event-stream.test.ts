@@ -14,12 +14,10 @@ function fakeStream(onPoll: (elapsedMs: number) => void) {
   let clock = 0;
   const written: string[] = [];
   const stream = {
-    writeSSE: vi.fn(async (message: { data: string }) => {
-      written.push(`data: ${message.data}`);
-    }),
-    write: vi.fn(async (input: string | Uint8Array) => {
-      written.push(String(input));
-      return stream as never;
+    writeSSE: vi.fn(async (message: { data: string; event?: string }) => {
+      written.push(
+        message.event === undefined ? `data: ${message.data}` : `event: ${message.event}`,
+      );
     }),
     sleep: vi.fn(async (ms: number) => {
       clock += ms;
@@ -36,14 +34,28 @@ describe('streamJobEvents', () => {
       job.events.push({ n: 2 });
       job.finished = true;
     });
-    await streamJobEvents(stream, 'j1', () => job, (j) => j.finished, now);
+    await streamJobEvents(
+      stream,
+      'j1',
+      () => job,
+      (j) => j.finished,
+      now,
+    );
     expect(written).toEqual(['data: {"n":1}', 'data: {"n":2}']);
   });
 
-  it('reports an unknown job', async () => {
+  it('reports an unknown job, with a code the client can tell apart', async () => {
     const { stream, written, now } = fakeStream(() => {});
-    await streamJobEvents(stream, 'nope', () => undefined, () => true, now);
-    expect(written).toEqual(['data: {"type":"error","message":"Job nope not found"}']);
+    await streamJobEvents(
+      stream,
+      'nope',
+      () => undefined,
+      () => true,
+      now,
+    );
+    expect(written).toEqual([
+      'data: {"type":"error","code":"job-not-found","message":"Job nope not found"}',
+    ]);
   });
 
   // Cloudflare cuts a connection idle for ~100 s.
@@ -52,8 +64,14 @@ describe('streamJobEvents', () => {
     const { stream, written, now } = fakeStream((elapsed) => {
       if (elapsed >= 95_000) job.finished = true;
     });
-    await streamJobEvents(stream, 'j1', () => job, (j) => j.finished, now);
-    expect(written).toEqual([': ping\n\n', ': ping\n\n', ': ping\n\n']);
+    await streamJobEvents(
+      stream,
+      'j1',
+      () => job,
+      (j) => j.finished,
+      now,
+    );
+    expect(written).toEqual(['event: ping', 'event: ping', 'event: ping']);
   });
 
   it('does not ping while events keep flowing', async () => {
@@ -62,7 +80,13 @@ describe('streamJobEvents', () => {
       if (elapsed % 10_000 === 0) job.events.push({ at: elapsed });
       if (elapsed >= KEEP_ALIVE_MS * 2) job.finished = true;
     });
-    await streamJobEvents(stream, 'j1', () => job, (j) => j.finished, now);
-    expect(written.some((line) => line.startsWith(':'))).toBe(false);
+    await streamJobEvents(
+      stream,
+      'j1',
+      () => job,
+      (j) => j.finished,
+      now,
+    );
+    expect(written).not.toContain('event: ping');
   });
 });
