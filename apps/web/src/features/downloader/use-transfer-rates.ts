@@ -8,6 +8,10 @@ interface Rates {
   rate: number | undefined;
   /** Per game, for the "2.1 MB/s" the comps put on each row. */
   rates: Map<string, number>;
+  /** Per game, when its byte count last moved: what tells a stuck download. */
+  lastProgressAt: Map<string, number>;
+  /** The clock these were computed at, ticking every second. */
+  now: number;
 }
 
 /**
@@ -64,10 +68,13 @@ export function useTransferRates(jobId: string, items: ItemLike[]): Rates {
   }, []);
 
   const rates = new Map<string, number>();
+  const lastProgressAt = new Map<string, number>();
   for (const [gameId, samples] of gameSamples.current) {
     const r = computeRate(samples, now);
     if (r !== undefined) rates.set(gameId, r);
+    const last = samples[samples.length - 1];
+    if (last !== undefined) lastProgressAt.set(gameId, last.at);
   }
 
-  return { rate: computeRate(jobSamples.current, now), rates };
+  return { rate: computeRate(jobSamples.current, now), rates, lastProgressAt, now };
 }

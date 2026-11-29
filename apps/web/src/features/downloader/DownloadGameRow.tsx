@@ -4,6 +4,7 @@ import { Button } from '@/components/Button.js';
 import { cancelDownloadItem } from '@/lib/api.js';
 import { formatSize } from '@/lib/format.js';
 import type { GameStatus, GameStatusKind } from './game-status.js';
+import { stallLabel } from './stall.js';
 import { formatRate } from './transfer-rate.js';
 import type { RetryMode } from './retry.js';
 
@@ -33,6 +34,8 @@ interface Props {
   game: GameStatus;
   target: 'server' | 'browser';
   rate: number | undefined;
+  /** How long the download has received nothing, once that counts as stuck. */
+  stalledFor?: number;
   running: boolean;
   onRetry: (gameId: string, mode: RetryMode) => void;
 }
@@ -42,7 +45,15 @@ interface Props {
  * behind it are summarised as a count rather than listed: a three-disc game
  * used to take three rows, and its conversion a fourth somewhere else.
  */
-export function DownloadGameRow({ jobId, game, target, rate, running, onRetry }: Props) {
+export function DownloadGameRow({
+  jobId,
+  game,
+  target,
+  rate,
+  stalledFor,
+  running,
+  onRetry,
+}: Props) {
   const [cancelling, setCancelling] = useState(false);
   const [cancelError, setCancelError] = useState<string | null>(null);
 
@@ -52,7 +63,8 @@ export function DownloadGameRow({ jobId, game, target, rate, running, onRetry }:
   const canCancel = running && !isFinished;
   const showProgressBar = game.kind === 'downloading' || game.kind === 'extracting';
 
-  const handleCancel = async () => {
+  /** True when at least one file of the game was cancelled. */
+  const handleCancel = async (): Promise<boolean> => {
     setCancelling(true);
     setCancelError(null);
     // Cancels every file of the game — the user asked for the game, so
@@ -68,6 +80,14 @@ export function DownloadGameRow({ jobId, game, target, rate, running, onRetry }:
     const allFailed = outcomes.every((outcome) => outcome.status === 'rejected');
     if (firstFailure && allFailed) setCancelError(cancelFailureMessage(firstFailure.reason));
     setCancelling(false);
+    return !allFailed;
+  };
+
+  // Cancel, then download again from the same sources: a new connection
+  // is usually all a stuck archive.org transfer needs.
+  const handleRestart = async () => {
+    const isCancelled = await handleCancel();
+    if (isCancelled) onRetry(game.gameId, 'same');
   };
 
   return (
@@ -122,6 +142,14 @@ export function DownloadGameRow({ jobId, game, target, rate, running, onRetry }:
 
       {game.kind === 'failed' && <FailureActions game={game} onRetry={onRetry} />}
 
+      {stalledFor !== undefined && (
+        <StallActions
+          durationMs={stalledFor}
+          restarting={cancelling}
+          onRestart={() => void handleRestart()}
+        />
+      )}
+
       {showProgressBar && <ProgressBar progress={game.progress} />}
     </div>
   );
@@ -147,6 +175,27 @@ function DownloadProgress({ game, rate }: { game: GameStatus; rate: number | und
         </span>
       )}
     </>
+  );
+}
+
+function StallActions({
+  durationMs,
+  restarting,
+  onRestart,
+}: {
+  durationMs: number;
+  restarting: boolean;
+  onRestart: () => void;
+}) {
+  return (
+    <div className={css({ mt: '1.5', display: 'flex', alignItems: 'center', gap: '2' })}>
+      <span className={css({ flex: '1', minW: '0', fontSize: 'xs', color: 'status.warning.text' })}>
+        {stallLabel(durationMs)}
+      </span>
+      <Button variant="secondary" size="sm" onClick={onRestart} disabled={restarting}>
+        {restarting ? 'Relance…' : 'Relancer ce jeu'}
+      </Button>
+    </div>
   );
 }
 

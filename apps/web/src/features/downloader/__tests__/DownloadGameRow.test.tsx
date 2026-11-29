@@ -142,4 +142,30 @@ describe('DownloadGameRow', () => {
     renderRow({ kind: 'failed' });
     expect(screen.getByText('Raison inconnue')).toBeInTheDocument();
   });
+
+  describe('a stuck download', () => {
+    it('says how long it has been stuck, and relaunches it on demand only', async () => {
+      const { onRetry } = renderRow({}, { stalledFor: 3 * 60_000 });
+      expect(screen.getByText('Bloqué depuis 3 min')).toBeInTheDocument();
+      expect(api.cancelDownloadItem).not.toHaveBeenCalled();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Relancer ce jeu' }));
+      expect(api.cancelDownloadItem).toHaveBeenCalledWith('job1', 'ff7', 'ff7.cue');
+      expect(api.cancelDownloadItem).toHaveBeenCalledWith('job1', 'ff7', 'ff7.bin');
+      expect(onRetry).toHaveBeenCalledWith('ff7', 'same');
+    });
+
+    it('does not relaunch a game it could not cancel', async () => {
+      vi.mocked(api.cancelDownloadItem).mockRejectedValue(new Error('Job job1 not found'));
+      const { onRetry } = renderRow({}, { stalledFor: 3 * 60_000 });
+      await userEvent.click(screen.getByRole('button', { name: 'Relancer ce jeu' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent('Job job1 not found');
+      expect(onRetry).not.toHaveBeenCalled();
+    });
+
+    it('says nothing while bytes still come', () => {
+      renderRow();
+      expect(screen.queryByText(/Bloqué/)).not.toBeInTheDocument();
+    });
+  });
 });

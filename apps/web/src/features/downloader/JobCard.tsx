@@ -10,6 +10,7 @@ import { groupByGame, summarizeJob } from './game-status.js';
 import { progressLine, statusLabel } from './job-labels.js';
 import type { JobState, JobStatus } from './job-state.js';
 import type { RetryMode } from './retry.js';
+import { stallDuration } from './stall.js';
 import { computeEta, formatEta } from './transfer-rate.js';
 import { useTransferRates } from './use-transfer-rates.js';
 import { LostJobNotice } from './LostJobNotice.js';
@@ -46,7 +47,10 @@ export function JobCard({ state, onRetry, relaunch }: Props) {
 
   const games = groupByGame(state.items, state.gameConversions);
   const summary = summarizeJob(games);
-  const { rate: jobRate, rates } = useTransferRates(state.jobId, state.items);
+  const { rate: jobRate, rates, lastProgressAt, now } = useTransferRates(
+    state.jobId,
+    state.items,
+  );
   const eta = computeEta(summary.remainingBytes, jobRate);
   const isRunning = state.status === 'running';
   const destination =
@@ -157,6 +161,11 @@ export function JobCard({ state, onRetry, relaunch }: Props) {
               game={game}
               target={state.target}
               rate={rates.get(game.gameId)}
+              stalledFor={
+                isRunning && game.kind === 'downloading'
+                  ? stallDuration(lastProgressAt.get(game.gameId), now)
+                  : undefined
+              }
               running={isRunning}
               onRetry={onRetry}
             />

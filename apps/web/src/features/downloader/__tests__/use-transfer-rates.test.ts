@@ -59,4 +59,18 @@ describe('useTransferRates', () => {
 
     expect(result.current.rate).toBeUndefined();
   });
+
+  // What tells a stuck download: the clock moves on, the bytes do not.
+  it('remembers when each game last received bytes', () => {
+    let items = [item('g1', 0)];
+    const { result, rerender } = renderHook(() => useTransferRates('job-1', items));
+    vi.setSystemTime(1000);
+    items = [item('g1', 500)];
+    rerender();
+    vi.setSystemTime(200_000);
+    rerender();
+
+    expect(result.current.lastProgressAt.get('g1')).toBe(1000);
+    expect(result.current.now).toBe(200_000);
+  });
 });
