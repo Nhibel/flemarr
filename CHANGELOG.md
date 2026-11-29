@@ -2,7 +2,7 @@
 
 Every version published as a Docker image (`ghcr.io/nhibel/flemarr`). Upgrading keeps your data; see [docs/backup-and-upgrade.md](./docs/backup-and-upgrade.md).
 
-## Unreleased
+## 0.1.9 — 2026-11-29
 
 - Changing the number of games per page no longer reloads the boxarts already shown; "Tout" shows them too (it showed none).
 
