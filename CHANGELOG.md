@@ -2,7 +2,7 @@
 
 Every version published as a Docker image (`ghcr.io/nhibel/flemarr`). Upgrading keeps your data; see [docs/backup-and-upgrade.md](./docs/backup-and-upgrade.md).
 
-## Unreleased
+## 0.1.8 — 2026-11-29
 
 - **Grid view.** A third display mode, "Grille", beside Compact and Normal: the games as tiles with large boxart. ← → move between games, ↑ ↓ between rows.
 - Every game links to its MobyGames search (↗), in a new tab; Enter does the same for the game focused from the keyboard.
