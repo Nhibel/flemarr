@@ -91,6 +91,10 @@ Dans les deux cas la vérification d'intégrité (CRC32) se fait côté serveur 
 
 Pendant le téléchargement, une barre de progression s'affiche pour chaque fichier. On peut annuler un téléchargement en cours, ou toute la file d'attente. Les téléchargements continuent sur le serveur même si on recharge la page ou qu'on la ferme : en revenant, on retrouve leur progression.
 
+- **Annuler un lot en .zip** n'envoie rien tout seul : le lot propose ensuite de télécharger les jeux déjà terminés. Un jeu dont un fichier a été annulé n'y figure pas (un `.cue` sans son `.bin` ne sert à rien).
+- **Un jeu bloqué** (rien reçu depuis 2 minutes) l'indique sur sa ligne, avec **Relancer ce jeu** : le jeu est annulé puis retéléchargé depuis les mêmes sources. Rien n'est relancé sans toi.
+- **Si le serveur redémarre** pendant un lot, ce lot est perdu : le serveur ne garde ses lots qu'en mémoire. La carte affiche « Lot perdu » et propose de relancer ce qui n'est pas terminé. Les jeux terminés sont déjà dans la bibliothèque, ou dans tes téléchargements en mode « Par jeu » ; en mode .zip, rien n'avait encore été envoyé, donc tout le lot est relancé.
+
 ### 6. (Optionnel) Conversion automatique en `.chd`
 
 Si l'option est activée dans les réglages, chaque jeu disque téléchargé (ceux qui ont plusieurs fichiers `.bin`/`.cue`) est automatiquement regroupé en un seul fichier `.chd` une fois le téléchargement terminé — l'appli vérifie que la conversion est parfaite avant de supprimer les fichiers d'origine. Si la vérification échoue pour une raison quelconque, les fichiers d'origine restent intacts et rien n'est perdu.
