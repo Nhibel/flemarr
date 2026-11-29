@@ -24,4 +24,15 @@ describe('SegmentedControl', () => {
 
     expect(onChange).toHaveBeenCalledWith('sources');
   });
+
+  it('keeps every segment and its state when stacked vertically', async () => {
+    const onChange = vi.fn();
+    render(
+      <SegmentedControl options={OPTIONS} value="games" onChange={onChange} orientation="vertical" />,
+    );
+
+    expect(screen.getByRole('button', { name: 'Jeux' })).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(screen.getByRole('button', { name: 'Sources' }));
+    expect(onChange).toHaveBeenCalledWith('sources');
+  });
 });

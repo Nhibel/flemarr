@@ -40,8 +40,12 @@ export function SystemFolderBar({ system }: { system: string }) {
   if (settings === undefined) return null;
   const folder = settings.systemPaths[system] ?? '';
 
+  // Wraps only where a line cannot hold it, in the game view's 300px
+  // sidebar: the path then goes under its label instead of shrinking to
+  // nothing. The 12rem basis is what decides when that happens.
   const barClass = css({
     display: 'flex',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: '2',
     px: '3',
@@ -73,7 +77,7 @@ export function SystemFolderBar({ system }: { system: string }) {
             className={css({
               fontFamily: 'mono',
               color: 'fg.default',
-              flex: 1,
+              flex: '1 1 12rem',
               minW: 0,
               truncate: true,
             })}
@@ -81,7 +85,7 @@ export function SystemFolderBar({ system }: { system: string }) {
             {displayPath(folder, settings.romsRoot)}
           </span>
         ) : (
-          <span className={css({ color: 'status.warning.text', flex: 1, minW: 0 })}>
+          <span className={css({ color: 'status.warning.text', flex: '1 1 12rem', minW: 0 })}>
             non défini — requis pour le scanner
             {settings.downloadTarget === 'server' ? ' et les téléchargements' : ''}
           </span>
@@ -104,36 +108,38 @@ export function SystemFolderBar({ system }: { system: string }) {
     <div className={barClass}>
       <SystemIcon system={system} style={systemIcons.get(system)} size={28} />
       <span className={css({ color: 'fg.subtle', flexShrink: 0 })}>Dossier du système :</span>
-      <PathInput
-        value={draft}
-        onChange={(v) => {
-          setDraft(v);
-          save.reset();
-        }}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' && draft.trim()) save.mutate(draft.trim());
-        }}
-        placeholder="Choisir ou créer un dossier"
-        inputClassName={css({
-          px: '2.5',
-          py: '1',
-          fontSize: 'sm',
-          fontFamily: 'mono',
-          borderRadius: 'md',
-          // Recessed against the bar's own bg.surface: on the same colour
-          // the field read as plain text, not as somewhere to type.
-          bg: 'bg.muted',
-          outline: 'none',
-          _focusVisible: {
-            _nightdrive: {
-              boxShadow: '0 0 8px #37EBF3, 0 0 16px rgba(55, 235, 243, 0.3)',
+      <div className={css({ flex: '1 1 12rem', minW: 0 })}>
+        <PathInput
+          value={draft}
+          onChange={(v) => {
+            setDraft(v);
+            save.reset();
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && draft.trim()) save.mutate(draft.trim());
+          }}
+          placeholder="Choisir ou créer un dossier"
+          inputClassName={css({
+            px: '2.5',
+            py: '1',
+            fontSize: 'sm',
+            fontFamily: 'mono',
+            borderRadius: 'md',
+            // Recessed against the bar's own bg.surface: on the same colour
+            // the field read as plain text, not as somewhere to type.
+            bg: 'bg.muted',
+            outline: 'none',
+            _focusVisible: {
+              _nightdrive: {
+                boxShadow: '0 0 8px #37EBF3, 0 0 16px rgba(55, 235, 243, 0.3)',
+              },
+              _contraste: {
+                boxShadow: '0 0 8px #37EBF3, 0 0 16px rgba(55, 235, 243, 0.3)',
+              },
             },
-            _contraste: {
-              boxShadow: '0 0 8px #37EBF3, 0 0 16px rgba(55, 235, 243, 0.3)',
-            },
-          },
-        })}
-      />
+          })}
+        />
+      </div>
       {save.error instanceof Error && (
         <span className={css({ fontSize: 'xs', color: 'status.danger.text', flexShrink: 0 })}>
           {save.error.message}

@@ -57,7 +57,7 @@ export function ResolveNotices({
       {hasNoFolder && (
         <p className={css({ fontSize: 'sm', color: 'status.warning.text' })}>
           Aucun dossier défini pour ce système : les téléchargements seront refusés. Choisis-le dans
-          le bandeau en haut de page.
+          le bandeau « Dossier du système ».
         </p>
       )}
 

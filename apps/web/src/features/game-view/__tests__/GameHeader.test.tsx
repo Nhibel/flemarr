@@ -83,4 +83,17 @@ describe('GameHeader', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Paramètres' }));
     for (const handler of Object.values(handlers)) expect(handler).toHaveBeenCalledOnce();
   });
+
+  it('keeps every action but drops the divider when stacked in a sidebar', () => {
+    renderHeader({ layout: 'stacked' });
+    for (const name of ['Scanner mon dossier', 'Mes systèmes', 'Lexique', 'Paramètres']) {
+      expect(screen.getByRole('button', { name })).toBeInTheDocument();
+    }
+    expect(screen.queryByTestId('header-divider')).toBeNull();
+  });
+
+  it('draws the divider in a row', () => {
+    renderHeader();
+    expect(screen.getByTestId('header-divider')).toBeInTheDocument();
+  });
 });

@@ -31,6 +31,8 @@ import { GameHeader } from './GameHeader.js';
 import { SelectionDock } from './SelectionDock.js';
 import { TAB_LABELS, tabAfterGames, visibleTabs } from './tabs.js';
 import { useLastScan } from './use-last-scan.js';
+import { LAYOUT_CLASS, LAYOUT_VARIANTS, useLayout } from './game-view-layout.js';
+import type { Layout } from './game-view-layout.js';
 import type { Tab } from './tabs.js';
 
 interface Props {
@@ -59,6 +61,7 @@ export function GameView({
   const [downloadJobs, setDownloadJobs] = useState<QueuedDownload[]>([]);
   const { lastScan, lastScanAt, refresh: refreshLastScan } = useLastScan(dat.id, dat.system);
   const systemIcons = useSystemIcons([dat.system]);
+  const layout = useLayout();
 
   // Jobs still running server-side, after a reload: shown again, once each.
   const addRunningDownloads = useCallback((running: QueuedDownload[]) => {
@@ -160,88 +163,59 @@ export function GameView({
   // that on every visit would be nagging about a choice already made.
   const showUnscannedNotice = showScanner && ownership === undefined;
 
+  const showGameFilters = tab === 'games' && isGamesReady;
+  const selectionDock = (
+    <SelectionDock
+      games={games}
+      selected={selected}
+      target={settings?.downloadTarget}
+      nextTab={tabAfterGames(tabs)}
+      onNext={setTab}
+    />
+  );
+
   return (
     <main
-      className={css({
-        maxW: '6xl',
-        mx: 'auto',
-        px: { base: '4', md: '6', lg: '8' },
-        pb: '12',
-        // A real `height`, not `minHeight` — flex-grow only has space to
-        // distribute when its container's own size is definite. With only
-        // a minimum, this element simply grows to fit its content (its own
-        // flex:1 child included), which defeats the point: the Games tab's
-        // listbox would render at its full, unclipped content height
-        // instead of being squeezed into the viewport. `overflowY: auto`
-        // here (not on <html>/<body>) means the *other* tabs — plain block
-        // children, not flex:1 — still scroll normally once their own
-        // content exceeds 100vh, same as before this change.
-        // Plain `vh`, not `dvh`: the dynamic unit exists specifically to
-        // track a mobile browser's address bar showing/hiding, which
-        // doesn't apply to Steam Deck's embedded/overlay browser context —
-        // a likely candidate for an older engine that either doesn't
-        // support `dvh` at all or computes it unreliably there (the
-        // reported symptom, the list collapsing to a sliver instead of
-        // over-filling or under-filling, didn't match either known flex
-        // failure mode for a *missing* height — worth confirming this
-        // actually fixes it rather than treating it as proven). `vh` has
-        // been supported everywhere for well over a decade.
-        //
-        // The height itself is set inline below: the viewport minus the
-        // logo strip (AppTopBar) above it, so the page itself never
-        // scrolls. Inline because Panda extracts styles at build time and
-        // cannot read an imported constant. No top margin either: the
-        // strip already spaces the header from the top of the screen.
-        overflowY: 'auto',
-        display: 'flex',
-        flexDirection: 'column',
-      })}
+      className={LAYOUT_CLASS[layout].main}
+      // The viewport minus the logo strip (AppTopBar) above it, so the page
+      // itself never scrolls. Inline because Panda extracts styles at build
+      // time and cannot read an imported constant.
       style={{ height: `calc(100vh - ${APP_TOP_BAR_HEIGHT})` }}
     >
-      <GameHeader
-        dat={dat}
-        iconStyle={systemIcons.get(dat.system)}
-        ownedCount={ownedCount}
-        lastScanAt={lastScanAt}
-        showScanner={showScanner}
-        onScan={() => setTab('scanner')}
-        onReset={onReset}
-        onLexique={onLexique}
-        onSettings={onSettings}
-      />
+      <Sidebar layout={layout} footer={showGameFilters ? selectionDock : null}>
+        <GameHeader
+          dat={dat}
+          iconStyle={systemIcons.get(dat.system)}
+          ownedCount={ownedCount}
+          lastScanAt={lastScanAt}
+          showScanner={showScanner}
+          onScan={() => setTab('scanner')}
+          onReset={onReset}
+          onLexique={onLexique}
+          onSettings={onSettings}
+          layout={LAYOUT_VARIANTS[layout].header}
+        />
 
-      {/* The system's library folder — only relevant to the scanner and to
-          server-target downloads, both absent in "browser" mode */}
-      {showScanner && (
-        <div className={css({ flexShrink: '0' })}>
-          <SystemFolderBar system={dat.system} />
-        </div>
-      )}
-
-      <SegmentedControl
-        options={tabOptions}
-        value={tab}
-        onChange={setTab}
-        density="roomy"
-        className={css({ mb: '4', flexShrink: '0' })}
-      />
-
-      {/* Games tab — kept mounted to preserve filter/selection state. Flex
-          column, not a plain block: GameList's own listbox is the one
-          child here that isn't pinned to its natural size (flexShrink: 0)
-          — it sizes to its own content but shrinks (down to a floor) when
-          that content plus everything else here doesn't fit the screen —
-          see the comment on that listbox in GameList.tsx. */}
-      <TabPanel active={tab === 'games'} layout="fill">
-        {isLoading && (
-          <p className={css({ color: 'fg.faint', fontSize: 'sm' })}>Chargement des jeux…</p>
+        {/* The system's library folder — only relevant to the scanner and to
+            server-target downloads, both absent in "browser" mode */}
+        {showScanner && (
+          <div className={css({ flexShrink: '0' })}>
+            <SystemFolderBar system={dat.system} />
+          </div>
         )}
-        {error instanceof Error && (
-          <p role="alert" className={css({ color: 'status.danger.text', fontSize: 'sm' })}>
-            {error.message}
-          </p>
-        )}
-        {isGamesReady && (
+
+        <SegmentedControl
+          options={tabOptions}
+          value={tab}
+          onChange={setTab}
+          density="roomy"
+          orientation={LAYOUT_VARIANTS[layout].tabs}
+          className={css({ mb: '4', flexShrink: '0' })}
+        />
+
+        {/* Above the list in a column, in the sidebar beside it. Unmounted
+            on the other tabs: its only state is which menu is open. */}
+        {showGameFilters && (
           <>
             <div className={css({ flexShrink: '0' })}>
               <GameFilters
@@ -261,7 +235,19 @@ export function GameView({
               />
             </div>
             {showUnscannedNotice && <UnscannedNotice />}
+          </>
+        )}
+      </Sidebar>
 
+      <div className={LAYOUT_CLASS[layout].content}>
+        {/* Games tab — kept mounted to preserve filter/selection state. Flex
+            column, not a plain block: GameList's own listbox is the one
+            child here that isn't pinned to its natural size (flexShrink: 0)
+            — it sizes to its own content but shrinks (down to a floor) when
+            that content plus everything else here doesn't fit the screen —
+            see the comment on that listbox in GameList.tsx. */}
+        <TabPanel active={tab === 'games'} layout="fill">
+          <GamesLoaded isLoading={isLoading} error={error}>
             <GameList
               datId={dat.id}
               games={filtered}
@@ -272,63 +258,144 @@ export function GameView({
               onSearch={setSearch}
               totalGames={games.length}
             />
-            <SelectionDock
-              games={games}
-              selected={selected}
-              target={settings?.downloadTarget}
-              nextTab={tabAfterGames(tabs)}
-              onNext={setTab}
-            />
-          </>
-        )}
-      </TabPanel>
-
-      {/* Scanner tab — absent in "browser" mode (see showScanner above);
-          kept mounted otherwise to preserve scan progress */}
-      {showScanner && (
-        <TabPanel active={tab === 'scanner'}>
-          <ScanPage datId={dat.id} system={dat.system} onScanComplete={refreshLastScan} />
+            {/* Under the list in a column; at the foot of the sidebar
+                  otherwise, where the list's full height leaves no room. */}
+            {layout === 'stack' && selectionDock}
+          </GamesLoaded>
         </TabPanel>
-      )}
 
-      {/* Sources tab — kept mounted to preserve resolve results */}
-      <TabPanel active={tab === 'sources'}>
-        <SourcesPanel
-          datId={dat.id}
-          system={dat.system}
-          source={dat.source}
-          selectedGameIds={[...selected]}
-          missingGameIds={missingGameIds}
-          onQueueDownload={handleQueueDownload}
-        />
-      </TabPanel>
+        {/* Scanner tab — absent in "browser" mode (see showScanner above);
+            kept mounted otherwise to preserve scan progress */}
+        {showScanner && (
+          <TabPanel active={tab === 'scanner'}>
+            <ScanPage datId={dat.id} system={dat.system} onScanComplete={refreshLastScan} />
+          </TabPanel>
+        )}
 
-      {/* Downloads tab — kept mounted to preserve job progress */}
-      <TabPanel active={tab === 'downloads'}>
-        {/* Games that downloaded cleanly leave the selection, so a retry (or a
-            re-resolve) only ever covers what's left to fix. */}
-        <DownloadManager
-          jobs={downloadJobs}
-          onGamesDownloaded={deselect}
-          onClearCompleted={handleClearCompletedDownloads}
-          // A retry is a new job, so it joins the list the same way a fresh
-          // download does — without switching tabs, since the user is
-          // already looking at this one.
-          onQueueRetry={(job) => setDownloadJobs((prev) => [...prev, job])}
-          // Finished jobs have just written their attempts to the history.
-          onAllDone={refreshHistory}
-        />
-        <DownloadHistory
-          datId={dat.id}
-          gameNames={gameNames}
-          onSelectGames={(gameIds) => {
-            select(gameIds);
-            setTab('games');
-          }}
-        />
-      </TabPanel>
+        {/* Sources tab — kept mounted to preserve resolve results */}
+        <TabPanel active={tab === 'sources'}>
+          <SourcesPanel
+            datId={dat.id}
+            system={dat.system}
+            source={dat.source}
+            selectedGameIds={[...selected]}
+            missingGameIds={missingGameIds}
+            onQueueDownload={handleQueueDownload}
+          />
+        </TabPanel>
+
+        {/* Downloads tab — kept mounted to preserve job progress */}
+        <TabPanel active={tab === 'downloads'}>
+          {/* Games that downloaded cleanly leave the selection, so a retry (or a
+              re-resolve) only ever covers what's left to fix. */}
+          <DownloadManager
+            jobs={downloadJobs}
+            onGamesDownloaded={deselect}
+            onClearCompleted={handleClearCompletedDownloads}
+            // A retry is a new job, so it joins the list the same way a fresh
+            // download does — without switching tabs, since the user is
+            // already looking at this one.
+            onQueueRetry={(job) => setDownloadJobs((prev) => [...prev, job])}
+            // Finished jobs have just written their attempts to the history.
+            onAllDone={refreshHistory}
+          />
+          <DownloadHistory
+            datId={dat.id}
+            gameNames={gameNames}
+            onSelectGames={(gameIds) => {
+              select(gameIds);
+              setTab('games');
+            }}
+          />
+        </TabPanel>
+
+        <BottomSpace layout={layout} />
+      </div>
     </main>
   );
+}
+
+const BOTTOM_SPACE_CLASS: Record<Layout, string> = {
+  stack: css({ flexShrink: '0', h: '12' }),
+  side: css({ flexShrink: '0', h: '6' }),
+};
+
+/**
+ * The space under the last row of a column. A child rather than a bottom
+ * padding on the column: some engines leave the padding out of a scrolling
+ * flex container, and the last row then touches the edge of the screen.
+ */
+function BottomSpace({ layout }: { layout: Layout }) {
+  return <div aria-hidden className={BOTTOM_SPACE_CLASS[layout]} />;
+}
+
+/**
+ * The header, folder bar, tabs and filters. In the sidebar, the selection
+ * dock sits at its foot: stateless, so moving it there loses nothing.
+ */
+function Sidebar({
+  layout,
+  footer,
+  children,
+}: {
+  layout: Layout;
+  footer: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className={LAYOUT_CLASS[layout].aside}>
+      {children}
+      {layout === 'side' && <SidebarFooter>{footer}</SidebarFooter>}
+    </div>
+  );
+}
+
+/**
+ * Pinned to the bottom of the sidebar: with the folder bar and four tabs,
+ * the sidebar outgrows an 800px screen, and the dock is the one thing in it
+ * that must never scroll out of reach. The page-coloured band is what the
+ * rest of the sidebar slides under. It also gives the column its bottom
+ * space, when no dock fills it.
+ */
+function SidebarFooter({ children }: { children: ReactNode }) {
+  return (
+    <div
+      className={css({
+        position: 'sticky',
+        bottom: '0',
+        mt: 'auto',
+        pt: '3',
+        pb: '6',
+        bg: 'bg.page',
+      })}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** The games tab's content once the catalogue is in, or why it is not. */
+function GamesLoaded({
+  isLoading,
+  error,
+  children,
+}: {
+  isLoading: boolean;
+  error: unknown;
+  children: ReactNode;
+}) {
+  if (isLoading) {
+    return <p className={css({ color: 'fg.faint', fontSize: 'sm' })}>Chargement des jeux…</p>;
+  }
+  if (error instanceof Error) {
+    return (
+      <p role="alert" className={css({ color: 'status.danger.text', fontSize: 'sm' })}>
+        {error.message}
+      </p>
+    );
+  }
+  if (error) return null;
+  return <>{children}</>;
 }
 
 const TAB_PANEL_CLASS = {

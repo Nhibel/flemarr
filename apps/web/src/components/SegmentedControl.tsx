@@ -14,13 +14,14 @@ interface Props<T extends string> {
    * numerous segments wrap on a narrow screen.
    */
   density?: 'tight' | 'roomy';
+  /** `vertical` stacks the segments full width, for a tab strip in a sidebar. */
+  orientation?: 'horizontal' | 'vertical';
   /** Outer spacing only (margin, flex-shrink): properties this control doesn't set itself. */
   className?: string;
 }
 
 const containerClass = css({
   display: 'flex',
-  alignSelf: 'flex-start',
   p: '0.5',
   bg: 'bg.muted',
   borderRadius: '13px',
@@ -29,6 +30,17 @@ const containerClass = css({
 const DENSITY_CLASS = {
   tight: css({ gap: '0.5' }),
   roomy: css({ gap: '1', flexWrap: 'wrap' }),
+} as const;
+
+const ORIENTATION_CLASS = {
+  horizontal: css({ alignSelf: 'flex-start' }),
+  vertical: css({ flexDirection: 'column', alignSelf: 'stretch' }),
+} as const;
+
+// Separate from segmentClass for the same reason as the state classes.
+const SEGMENT_ORIENTATION_CLASS = {
+  horizontal: css({ textAlign: 'center' }),
+  vertical: css({ textAlign: 'left' }),
 } as const;
 
 // Shape shared by every segment. The state classes below must not repeat
@@ -69,10 +81,18 @@ export function SegmentedControl<T extends string>({
   value,
   onChange,
   density = 'tight',
+  orientation = 'horizontal',
   className,
 }: Props<T>) {
   return (
-    <div className={cx(containerClass, DENSITY_CLASS[density], className)}>
+    <div
+      className={cx(
+        containerClass,
+        DENSITY_CLASS[density],
+        ORIENTATION_CLASS[orientation],
+        className,
+      )}
+    >
       {options.map((option) => {
         const isActive = option.value === value;
         return (
@@ -81,7 +101,11 @@ export function SegmentedControl<T extends string>({
             type="button"
             aria-pressed={isActive}
             onClick={() => onChange(option.value)}
-            className={cx(segmentClass, SEGMENT_STATE_CLASS[isActive ? 'active' : 'inactive'])}
+            className={cx(
+              segmentClass,
+              SEGMENT_ORIENTATION_CLASS[orientation],
+              SEGMENT_STATE_CLASS[isActive ? 'active' : 'inactive'],
+            )}
           >
             {option.label}
           </button>
