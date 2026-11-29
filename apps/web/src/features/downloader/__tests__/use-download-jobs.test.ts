@@ -121,12 +121,22 @@ describe('useDownloadJobs — one .zip for the lot', () => {
     expect(triggerBrowserSave).toHaveBeenCalledWith('/api/x/a.bin', 'a.bin');
   });
 
-  it('still saves what came through when the lot is cancelled', () => {
+  // The user who cancelled may not want them: the card offers them instead.
+  it('saves nothing by itself when the lot is cancelled', () => {
     renderHook(() => useDownloadJobs({ jobs: [zipJob()] }));
     emit(fileReady('a.bin'));
     emit(fileReady('b.bin'));
     emit({ type: 'cancelled' });
-    expect(triggerBrowserSave).toHaveBeenCalledWith('/api/downloads/j1/archive', '');
+    expect(triggerBrowserSave).not.toHaveBeenCalled();
+  });
+
+  it('leaves a game with a cancelled file out of the archive', () => {
+    renderHook(() => useDownloadJobs({ jobs: [zipJob()] }));
+    emit(fileReady('a.bin'));
+    emit({ type: 'file-ready', gameId: 'g2', romName: 'c.cue', downloadUrl: '/api/x/c.cue' });
+    emit({ type: 'file-cancelled', gameId: 'g2', romName: 'c.bin' });
+    emit({ type: 'complete' });
+    expect(triggerBrowserSave).toHaveBeenCalledWith('/api/x/a.bin', 'a.bin');
   });
 
   it('saves nothing when no file came through', () => {
@@ -147,7 +157,7 @@ describe('useDownloadJobs — one .zip for the lot', () => {
     const { result } = renderHook(() => useDownloadJobs({ jobs: [zipJob()] }));
     emit(fileReady('a.bin'));
     expect(result.current.jobStates.get('j1')?.readyFiles).toEqual([
-      { url: '/api/x/a.bin', name: 'a.bin' },
+      { url: '/api/x/a.bin', name: 'a.bin', gameId: 'g1' },
     ]);
   });
 });

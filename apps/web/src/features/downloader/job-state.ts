@@ -60,6 +60,8 @@ export interface JobState {
   delivery: Delivery;
   /** Every file the server announced as ready, in order: what a .zip holds. */
   readyFiles: ReadyFile[];
+  /** Games with at least one cancelled file: kept out of a .zip. */
+  cancelledGameIds: ReadonlySet<string>;
   status: JobStatus;
   items: ItemState[];
   /**
@@ -77,6 +79,7 @@ export function initJobState(queued: QueuedDownload): JobState {
     destinationDir: queued.destinationDir,
     delivery: queued.delivery,
     readyFiles: [],
+    cancelledGameIds: new Set(),
     status: 'running',
     items: queued.items.map((item) => ({
       gameId: item.gameId,
@@ -131,7 +134,10 @@ export function applyDownloadEvent(job: JobState, event: DownloadEvent): JobStat
     case 'file-ready': {
       const ready = {
         ...job,
-        readyFiles: [...job.readyFiles, { url: event.downloadUrl, name: event.romName }],
+        readyFiles: [
+          ...job.readyFiles,
+          { url: event.downloadUrl, name: event.romName, gameId: event.gameId },
+        ],
       };
       return updateItem(ready, event.gameId, event.romName, markDone);
     }
@@ -147,6 +153,7 @@ export function applyDownloadEvent(job: JobState, event: DownloadEvent): JobStat
       return {
         ...job,
         items: job.items.filter((item) => !isItem(item, event.gameId, event.romName)),
+        cancelledGameIds: new Set(job.cancelledGameIds).add(event.gameId),
       };
     case 'game-converting':
       return setConversion(job, event.gameId, { status: 'converting' });

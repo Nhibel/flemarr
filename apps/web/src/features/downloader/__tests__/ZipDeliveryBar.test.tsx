@@ -13,9 +13,10 @@ function job(over: Partial<JobState> = {}): JobState {
     target: 'browser',
     delivery: 'zip',
     readyFiles: [
-      { url: '/api/a', name: 'a.nes' },
-      { url: '/api/b', name: 'b.nes' },
+      { url: '/api/a', name: 'a.nes', gameId: 'g1' },
+      { url: '/api/b', name: 'b.nes', gameId: 'g2' },
     ],
+    cancelledGameIds: new Set(),
     status: 'done',
     items: [],
     gameConversions: new Map(),
@@ -38,7 +39,7 @@ describe('ZipDeliveryBar', () => {
   });
 
   it('offers the file itself when the lot holds only one', async () => {
-    render(<ZipDeliveryBar state={job({ readyFiles: [{ url: '/api/a', name: 'a.nes' }] })} />);
+    render(<ZipDeliveryBar state={job({ readyFiles: [{ url: '/api/a', name: 'a.nes', gameId: 'g1' }] })} />);
     await userEvent.click(screen.getByRole('button', { name: 'Télécharger le fichier' }));
     expect(triggerBrowserSave).toHaveBeenCalledWith('/api/a', 'a.nes');
   });
@@ -50,6 +51,29 @@ describe('ZipDeliveryBar', () => {
 
   it('shows nothing when no file came through', () => {
     const { container } = render(<ZipDeliveryBar state={job({ readyFiles: [] })} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  // A cancel saves nothing by itself: the bar is where the finished games are.
+  it('offers the finished games of a cancelled lot, counted in games', async () => {
+    render(<ZipDeliveryBar state={job({ status: 'cancelled' })} />);
+    expect(screen.getByText(/rien n'a été envoyé/)).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Télécharger les 2 jeux terminés (.zip)' }),
+    );
+    expect(triggerBrowserSave).toHaveBeenCalledWith('/api/downloads/j1/archive', '');
+  });
+
+  it('leaves out a game with a cancelled file', async () => {
+    render(
+      <ZipDeliveryBar state={job({ status: 'cancelled', cancelledGameIds: new Set(['g2']) })} />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Télécharger le jeu terminé' }));
+    expect(triggerBrowserSave).toHaveBeenCalledWith('/api/a', 'a.nes');
+  });
+
+  it('shows nothing for a lost lot: the server no longer has its files', () => {
+    const { container } = render(<ZipDeliveryBar state={job({ status: 'lost' })} />);
     expect(container).toBeEmptyDOMElement();
   });
 });

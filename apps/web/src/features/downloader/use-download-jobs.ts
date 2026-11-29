@@ -5,7 +5,7 @@ import { openJobStream } from '@/lib/job-stream.js';
 import type { JobStream } from '@/lib/job-stream.js';
 import { triggerBrowserSave } from '@/lib/browser-save.js';
 import { fullyDownloadedGameIds } from './completed-games.js';
-import { zipDeliverySave } from './zip-save.js';
+import { deliverableFiles, zipDeliverySave } from './zip-save.js';
 import type { ReadyFile } from './zip-save.js';
 import { applyDownloadEvent, initJobState, isFinalEvent, isJobNotFound } from './job-state.js';
 import type { JobState, QueuedDownload } from './job-state.js';
@@ -63,6 +63,7 @@ export function useDownloadJobs({ jobs, onGamesDownloaded, onAllDone }: Options)
       let handled = queued.handledEvents ?? 0;
       // Rebuilt on a replay along with everything else.
       let readyFiles: ReadyFile[] = [];
+      let cancelledGameIds = new Set<string>();
       // Set by a reconnection; the reset waits for the first replayed event,
       // since a server that restarted answers "job not found" instead, and
       // the card must keep what it showed rather than fall back to "queued".
@@ -78,14 +79,15 @@ export function useDownloadJobs({ jobs, onGamesDownloaded, onAllDone }: Options)
         received++;
         const isReplayed = received <= handled;
         if (event.type === 'file-ready') {
-          readyFiles.push({ url: event.downloadUrl, name: event.romName });
+          readyFiles.push({ url: event.downloadUrl, name: event.romName, gameId: event.gameId });
           if (!isReplayed && !isZip) triggerBrowserSave(event.downloadUrl, event.romName);
         }
-        // A .zip delivery saves once, when the job ends, done or cancelled:
-        // the files that made it through are worth having either way.
-        const isEnd = event.type === 'complete' || event.type === 'cancelled';
-        if (isEnd && isZip && !isReplayed) {
-          const save = zipDeliverySave(queued.jobId, readyFiles);
+        if (event.type === 'file-cancelled') cancelledGameIds.add(event.gameId);
+        // A .zip delivery saves on its own once the lot is over. A cancelled
+        // lot saves nothing by itself: the card offers the finished games
+        // instead, since the user who cancelled may not want them.
+        if (event.type === 'complete' && isZip && !isReplayed) {
+          const save = zipDeliverySave(queued.jobId, deliverableFiles(readyFiles, cancelledGameIds));
           if (save) triggerBrowserSave(save.url, save.name);
         }
         applyEvent(queued.jobId, event);
@@ -101,6 +103,7 @@ export function useDownloadJobs({ jobs, onGamesDownloaded, onAllDone }: Options)
           handled = Math.max(handled, received);
           received = 0;
           readyFiles = [];
+          cancelledGameIds = new Set();
           isResetPending = true;
         },
         // The job may still run server-side, but we can't observe it anymore;

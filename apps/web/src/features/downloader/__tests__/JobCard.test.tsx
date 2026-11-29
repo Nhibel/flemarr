@@ -32,6 +32,7 @@ function job(over: Partial<JobState> = {}): JobState {
     ],
     gameConversions: new Map(),
     readyFiles: [],
+    cancelledGameIds: new Set(),
     ...over,
   };
 }
