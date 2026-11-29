@@ -113,12 +113,12 @@ describe('POST /api/downloads/:jobId/cancel', () => {
 describe('GET /api/dats/:id/downloads', () => {
   it("lists the DAT's running jobs", async () => {
     vi.mocked(runningDownloads).mockReturnValue([
-      { jobId: 'j1', datId: 'dat-001', target: 'browser', items: [], eventCount: 3 },
+      { jobId: 'j1', datId: 'dat-001', target: 'browser', delivery: 'files', items: [], eventCount: 3 },
     ]);
     const res = await app.request('/api/dats/dat-001/downloads');
     expect(runningDownloads).toHaveBeenCalledWith('dat-001');
     expect(await res.json()).toEqual({
-      jobs: [{ jobId: 'j1', datId: 'dat-001', target: 'browser', items: [], eventCount: 3 }],
+      jobs: [{ jobId: 'j1', datId: 'dat-001', target: 'browser', delivery: 'files', items: [], eventCount: 3 }],
     });
   });
 });
@@ -136,6 +136,7 @@ describe('GET /api/downloads/:jobId/events', () => {
       status: 'done',
       datId: 'dat-001',
       target: 'server',
+      delivery: 'files',
       items: [],
       events: [{ type: 'complete' }],
       controller: new AbortController(),

@@ -10,6 +10,7 @@ function job(over: Partial<DownloadJobState>): DownloadJobState {
     datId: 'dat1',
     destinationDir: '/roms/snes',
     target: 'server',
+    delivery: 'files',
     items: [
       {
         gameId: 'g1',
@@ -42,6 +43,7 @@ describe('runningDownloads', () => {
         datId: 'dat1',
         target: 'server',
         destinationDir: '/roms/snes',
+        delivery: 'files',
         items: [{ gameId: 'g1', romName: 'a.sfc', expectedCrc: 'aabbccdd', sources: [SOURCE] }],
         eventCount: 1,
       },

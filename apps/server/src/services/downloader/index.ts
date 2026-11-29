@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { rm } from 'node:fs/promises';
+import { rm, stat } from 'node:fs/promises';
 import { join, basename } from 'node:path';
 import { assertWithinConfiguredRoots } from '@/lib/fs-safety.js';
 import { logger } from '@/lib/logger.js';
@@ -52,7 +52,7 @@ function evictOldJobs(): void {
 }
 
 export async function startDownload(request: DownloadRequest): Promise<string> {
-  const { datId, items, target, destinationDir } = request;
+  const { datId, items, target, destinationDir, delivery } = request;
 
   if (target === 'server') {
     // Configured roots only (ARCHITECTURE.md) — refuse destinations outside
@@ -79,6 +79,7 @@ export async function startDownload(request: DownloadRequest): Promise<string> {
     datId,
     destinationDir,
     target,
+    delivery,
     items: jobItems,
     events,
     controller,
@@ -260,6 +261,31 @@ export function findBrowserFile(
   const item = job.items.find((i) => i.gameId === gameId && i.romName === romName);
   if (!item || item.status !== 'done') return null;
   return { path: item.tempPath, filename: item.romName };
+}
+
+/**
+ * Every file of a browser-target job still waiting on the server, in the
+ * order they became ready: what its .zip holds. A file already saved on its
+ * own was deleted then, and is left out.
+ */
+export async function listBrowserFiles(
+  jobId: string,
+): Promise<{ path: string; filename: string; size: number }[]> {
+  const job = downloadJobs.get(jobId);
+  if (!job || job.target !== 'browser') return [];
+
+  const files: { path: string; filename: string; size: number }[] = [];
+  for (const event of job.events) {
+    if (event.type !== 'file-ready') continue;
+    const file = findBrowserFile(jobId, event.gameId, event.romName);
+    if (!file) continue;
+    const size = await stat(file.path).then(
+      (s) => s.size,
+      () => null,
+    );
+    if (size !== null) files.push({ ...file, size });
+  }
+  return files;
 }
 
 export async function cancelJob(jobId: string): Promise<boolean> {

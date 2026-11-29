@@ -52,7 +52,14 @@ afterEach(async () => {
 });
 
 function makeRequest(overrides: Partial<DownloadRequest> = {}): DownloadRequest {
-  return { datId: 'dat-001', items: [ITEM], target: 'server', destinationDir: TMP, ...overrides };
+  return {
+    datId: 'dat-001',
+    items: [ITEM],
+    target: 'server',
+    destinationDir: TMP,
+    delivery: 'files',
+    ...overrides,
+  };
 }
 
 // The job's work hits the real disk: no fixed delay is always long enough.
@@ -268,6 +275,7 @@ describe('cancelItem', () => {
         },
       ],
       target: 'server',
+      delivery: 'files',
       destinationDir: TMP,
     });
 
@@ -307,6 +315,7 @@ describe('startDownload — multiple items with concurrency', () => {
         { ...ITEM, gameId: 'g3', romName: 'Game3.sfc' },
       ],
       target: 'server',
+      delivery: 'files',
       destinationDir: TMP,
     };
 
@@ -353,6 +362,7 @@ describe('startDownload — multiple items with concurrency', () => {
         },
       ],
       target: 'server',
+      delivery: 'files',
       destinationDir: TMP,
     });
     await new Promise((r) => setTimeout(r, 50));
@@ -398,6 +408,7 @@ describe('archive-container fast path — shared container dedup', () => {
         },
       ],
       target: 'server',
+      delivery: 'files',
       destinationDir: TMP,
     });
     await jobEnd(jobId);
@@ -446,6 +457,7 @@ describe('archive-container fast path — shared container dedup', () => {
         },
       ],
       target: 'server',
+      delivery: 'files',
       destinationDir: TMP,
     });
     await jobEnd(jobId);
@@ -480,6 +492,7 @@ describe('archive-container fast path — shared container dedup', () => {
         },
       ],
       target: 'server',
+      delivery: 'files',
       destinationDir: TMP,
     });
     await jobEnd(jobId);
@@ -515,6 +528,7 @@ describe('archive-container fast path — shared container dedup', () => {
         },
       ],
       target: 'server',
+      delivery: 'files',
       destinationDir: TMP,
     });
 
@@ -548,6 +562,7 @@ describe('archive-container fast path — shared container dedup', () => {
         },
       ],
       target: 'server',
+      delivery: 'files',
       destinationDir: TMP,
     });
 
@@ -595,6 +610,7 @@ describe('archive-container fast path — shared container dedup', () => {
         },
       ],
       target: 'server',
+      delivery: 'files',
       destinationDir: TMP,
     });
 
@@ -666,6 +682,7 @@ describe('autoConvertChd', () => {
       datId: 'dat-001',
       items: discItems,
       target: 'server',
+      delivery: 'files',
       destinationDir: TMP,
     });
     await new Promise((r) => setTimeout(r, 100));
@@ -693,6 +710,7 @@ describe('autoConvertChd', () => {
       datId: 'dat-001',
       items: discItems,
       target: 'server',
+      delivery: 'files',
       destinationDir: TMP,
     });
     await new Promise((r) => setTimeout(r, 100));
@@ -716,6 +734,7 @@ describe('autoConvertChd', () => {
         },
       ],
       target: 'server',
+      delivery: 'files',
       destinationDir: TMP,
     });
     await new Promise((r) => setTimeout(r, 100));
@@ -733,6 +752,7 @@ describe('autoConvertChd', () => {
       datId: 'dat-001',
       items: discItems,
       target: 'server',
+      delivery: 'files',
       destinationDir: TMP,
     });
     await new Promise((r) => setTimeout(r, 100));
@@ -763,6 +783,7 @@ describe('autoConvertChd', () => {
         },
       ],
       target: 'browser',
+      delivery: 'files',
     });
     await new Promise((r) => setTimeout(r, 100));
 
@@ -790,6 +811,7 @@ describe('autoConvertChd', () => {
       datId: 'dat-001',
       items: discItems,
       target: 'browser',
+      delivery: 'files',
     });
     await jobEnd(jobId);
 
@@ -839,6 +861,7 @@ describe('autoConvertChd', () => {
       datId: 'dat-001',
       items: discItems,
       target: 'browser',
+      delivery: 'files',
     });
     await jobEnd(jobId);
 
@@ -879,6 +902,7 @@ describe('autoConvertChd', () => {
       datId: 'dat-001',
       items: discItems,
       target: 'browser',
+      delivery: 'files',
     });
     await jobEnd(jobId);
 
@@ -928,6 +952,7 @@ describe('autoConvertChd', () => {
         },
       ],
       target: 'server',
+      delivery: 'files',
       destinationDir: TMP,
     });
 

@@ -27,6 +27,9 @@ const downloadItemSchema = z.object({
 });
 /** One rom to fetch, with its ordered candidate sources. */
 export type DownloadItem = z.infer<typeof downloadItemSchema>;
+export const deliverySchema = z.enum(['files', 'zip']);
+export type Delivery = z.infer<typeof deliverySchema>;
+
 export const downloadRequestSchema = z
   .object({
     datId: z.string().min(1),
@@ -36,6 +39,11 @@ export const downloadRequestSchema = z
     // destinationDir is meaningless there, since nothing lands on this host.
     target: z.enum(['server', 'browser']).default('server'),
     destinationDir: z.string().min(1).optional(),
+    // Browser target only: 'files' saves each file as it is ready, 'zip'
+    // saves the whole job as one archive once it ends. The server stages
+    // and announces the files the same way in both; only the client acts
+    // differently.
+    delivery: deliverySchema.default('files'),
   })
   .refine((v) => v.target === 'browser' || v.destinationDir !== undefined, {
     message: 'destinationDir is required when target is "server"',
@@ -58,6 +66,7 @@ const runningDownloadSchema = z.object({
   items: z.array(downloadItemSchema),
   target: z.enum(['server', 'browser']),
   destinationDir: z.string().optional(),
+  delivery: deliverySchema,
   eventCount: z.number().int().nonnegative(),
 });
 export type RunningDownload = z.infer<typeof runningDownloadSchema>;

@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import type {
+  Delivery,
   DownloadEvent,
   DownloadTarget,
   DownloadSource,
@@ -34,6 +35,7 @@ export interface DownloadJobState {
   datId: string;
   destinationDir?: string;
   target: DownloadTarget;
+  delivery: Delivery;
   items: DownloadItemState[];
   events: DownloadEvent[];
   controller: AbortController;
@@ -82,6 +84,7 @@ export function runningDownloads(datId: string): RunningDownload[] {
       datId,
       target: job.target,
       destinationDir: job.destinationDir,
+      delivery: job.delivery,
       items: job.items.map(({ gameId, romName, expectedCrc, sources }) => ({
         gameId,
         romName,
@@ -92,6 +95,11 @@ export function runningDownloads(datId: string): RunningDownload[] {
     });
   }
   return running;
+}
+
+/** Where the client fetches every ready file of a browser-target job as one .zip. */
+export function browserArchiveUrl(jobId: string): string {
+  return `/api/downloads/${jobId}/archive`;
 }
 
 /** Where the client fetches a browser-target file (or a converted .chd) from. */
