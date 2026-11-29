@@ -2,7 +2,7 @@
 
 Every version published as a Docker image (`ghcr.io/nhibel/flemarr`). Upgrading keeps your data; see [docs/backup-and-upgrade.md](./docs/backup-and-upgrade.md).
 
-## Unreleased
+## 0.1.7 — 2026-11-29
 
 - **Browser downloads as one .zip.** Beside the download button: "Un seul .zip" (the default) saves the whole lot as one archive when it ends — one save prompt instead of one per file — or "Par jeu", file by file as before. The server keeps the lot until the archive is sent: it needs the room for all of it.
 - A cancelled .zip lot keeps its finished games: the card offers them as one .zip (or the file itself), instead of losing them. A game with a cancelled file is left out.
