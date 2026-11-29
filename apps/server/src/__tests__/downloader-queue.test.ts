@@ -49,6 +49,16 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await rm(TMP, { recursive: true, force: true });
+  // Browser-target jobs stage their files in the OS temp dir the app uses
+  // (BROWSER_STAGING_DIR), not under TMP: removed by name, file by file,
+  // so a dev server sharing that dir keeps its own.
+  const staged = [...downloadJobs.values()]
+    .filter((job) => job.target === 'browser')
+    .flatMap((job) => [
+      ...job.items.map((item) => item.tempPath),
+      ...[...job.convertedFiles.values()].map((file) => file.path),
+    ]);
+  await Promise.all(staged.map((path) => rm(path, { force: true })));
 });
 
 function makeRequest(overrides: Partial<DownloadRequest> = {}): DownloadRequest {
