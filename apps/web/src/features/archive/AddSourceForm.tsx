@@ -249,6 +249,8 @@ export function AddSourceForm({
               shadow: 'md',
               maxH: '48',
               overflowY: 'auto',
+              // Keeps the last result off the rounded bottom edge.
+              p: '1',
             })}
           >
             {searchResults.map((r) => (
