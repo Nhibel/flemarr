@@ -82,4 +82,17 @@ describe('listBrowserFiles', () => {
       { path: chdPath, filename: 'Game.chd', size: 3 },
     ]);
   });
+
+  it('leaves out every file of a game with a cancelled one', async () => {
+    const cue = item('g1', 'Game.cue');
+    const bin = { ...item('g1', 'Game.bin'), status: 'cancelled' as const };
+    const other = item('g2', 'Tetris.nes');
+    await writeFile(cue.tempPath, 'cue');
+    await writeFile(other.tempPath, 'abc');
+    const state = job([cue, bin, other], [ready('g1', 'Game.cue'), ready('g2', 'Tetris.nes')]);
+    state.status = 'cancelled';
+    downloadJobs.set('j1', state);
+
+    expect((await listBrowserFiles('j1')).map((file) => file.filename)).toEqual(['Tetris.nes']);
+  });
 });

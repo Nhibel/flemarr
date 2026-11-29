@@ -266,7 +266,8 @@ export function findBrowserFile(
 /**
  * Every file of a browser-target job still waiting on the server, in the
  * order they became ready: what its .zip holds. A file already saved on its
- * own was deleted then, and is left out.
+ * own was deleted then, and is left out, as is every file of a game with a
+ * cancelled one.
  */
 export async function listBrowserFiles(
   jobId: string,
@@ -274,9 +275,14 @@ export async function listBrowserFiles(
   const job = downloadJobs.get(jobId);
   if (!job || job.target !== 'browser') return [];
 
+  // A game the user cancelled even one file of is not wanted, and a .cue
+  // without its .bin is no game: none of its files go in the .zip.
+  const cancelledGames = new Set(
+    job.items.filter((item) => item.status === 'cancelled').map((item) => item.gameId),
+  );
   const files: { path: string; filename: string; size: number }[] = [];
   for (const event of job.events) {
-    if (event.type !== 'file-ready') continue;
+    if (event.type !== 'file-ready' || cancelledGames.has(event.gameId)) continue;
     const file = findBrowserFile(jobId, event.gameId, event.romName);
     if (!file) continue;
     const size = await stat(file.path).then(
@@ -294,8 +300,12 @@ export async function cancelJob(jobId: string): Promise<boolean> {
 
   job.controller.abort();
 
-  // Best-effort cleanup of temp files
-  const tempPaths = job.items.map((i) => i.tempPath);
+  // Best-effort cleanup of temp files. A finished item's file stays: on a
+  // .zip delivery it is what the user can still take home from a cancelled
+  // lot (it goes with the job's retention, like any unsent file); on the
+  // server it was already moved into the library, and on a file-by-file
+  // delivery already sent and deleted.
+  const tempPaths = job.items.filter((i) => i.status !== 'done').map((i) => i.tempPath);
   await Promise.all(tempPaths.map((p) => rm(p, { force: true }).catch(() => undefined)));
   await cleanupContainerCache(job);
 

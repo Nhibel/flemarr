@@ -242,6 +242,38 @@ describe('cancelJob', () => {
     const job = downloadJobs.get(jobId)!;
     expect(job.status).toBe('cancelled');
   });
+
+  // A .zip delivery has sent nothing yet: what finished is what the user
+  // can still take home from a cancelled lot.
+  it('keeps the file of a finished item on a browser job', async () => {
+    vi.mocked(downloadFile).mockImplementation(async ({ tempPath, signal }) => {
+      if (tempPath.endsWith('Done.sfc')) {
+        await mkdir(dirname(tempPath), { recursive: true });
+        await writeFile(tempPath, 'rom');
+        return 'done';
+      }
+      return new Promise((resolve) => {
+        signal.addEventListener('abort', () => resolve('cancelled'));
+      });
+    });
+    const jobId = await startDownload(
+      makeRequest({
+        target: 'browser',
+        destinationDir: undefined,
+        delivery: 'zip',
+        items: [
+          { ...ITEM, gameId: 'g1', romName: 'Done.sfc' },
+          { ...ITEM, gameId: 'g2', romName: 'Stuck.sfc' },
+        ],
+      }),
+    );
+    const job = downloadJobs.get(jobId)!;
+    await vi.waitFor(() => expect(job.items[0]!.status).toBe('done'));
+
+    await cancelJob(jobId);
+    await jobEnd(jobId);
+    await expect(access(job.items[0]!.tempPath)).resolves.toBeUndefined();
+  });
 });
 
 describe('cancelItem', () => {
