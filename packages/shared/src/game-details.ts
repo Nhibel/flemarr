@@ -1,7 +1,10 @@
 import { z } from 'zod';
 
+/** The most games one details request may ask about; clients split above it. */
+export const MAX_GAME_DETAILS_IDS = 100;
+
 export const gameDetailsRequestSchema = z.object({
-  gameIds: z.array(z.string().min(1)).min(1).max(100),
+  gameIds: z.array(z.string().min(1)).min(1).max(MAX_GAME_DETAILS_IDS),
 });
 
 export type GameDetailsRequest = z.infer<typeof gameDetailsRequestSchema>;

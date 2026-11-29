@@ -1,6 +1,5 @@
-import { useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import type { ReactNode } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { css } from '@/styled-system/css';
 import { GameRow } from './GameRow.js';
 import { GameTile } from './GameTile.js';
@@ -9,9 +8,8 @@ import { usePagination } from './use-pagination.js';
 import { useDisplayMode } from './use-display-mode.js';
 import { usePageSize, resolvePageSize } from './use-page-size.js';
 import { useListFocus } from './use-list-focus.js';
-import { fetchGameDetails } from '@/lib/api.js';
+import { useBoxartIndex } from './use-boxart-index.js';
 import { gameBoxartUrl } from '@/lib/asset-urls.js';
-import { queryKeys } from '@/lib/query-keys.js';
 import type { Game } from '@shared/dat.js';
 import type { Ownership } from '@/lib/missing-games.js';
 
@@ -202,23 +200,15 @@ export function GameList({
     resolvePageSize(pageSize, games.length),
   );
 
-  // Details for the displayed page only. The backend caches per game in
-  // SQLite, so a page is cheap after its first visit; staleTime Infinity
-  // because the answer never changes within a session. Compact mode shows
-  // no details at all, so it doesn't ask for any.
-  const pageIds = pageItems.map((g) => g.id);
-  const { data: details } = useQuery({
-    queryKey: queryKeys.gameDetails(datId, pageIds),
-    queryFn: async () => {
-      const res = await fetchGameDetails(datId, pageIds);
-      return new Map(res.details.map((d) => [d.gameId, d]));
-    },
-    enabled: pageIds.length > 0 && mode !== 'compact',
-    staleTime: Infinity,
-    // gcTime >= staleTime: otherwise a page left alone for 5 minutes is
-    // purged and refetched despite being "fresh forever".
-    gcTime: Infinity,
-  });
+  // Boxarts for the displayed page only, from one index per DAT: a game
+  // already known shows its art at once, whatever page or page size it is
+  // on now. Compact mode shows no art, so it doesn't ask for any.
+  const pageIds = useMemo(() => pageItems.map((game) => game.id), [pageItems]);
+  const { hasBoxart, hasFailed: hasBoxartFailed } = useBoxartIndex(
+    datId,
+    pageIds,
+    pageIds.length > 0 && mode !== 'compact',
+  );
 
   const {
     focusedIndex: resolvedFocus,
@@ -259,6 +249,14 @@ export function GameList({
   return (
     <>
       {toolbar}
+      {hasBoxartFailed && (
+        <p
+          role="status"
+          className={css({ mb: '2', fontSize: 'xs', color: 'fg.subtle', flexShrink: '0' })}
+        >
+          Certaines jaquettes n&apos;ont pas pu être chargées. Recharge la page pour réessayer.
+        </p>
+      )}
 
       <ListFrame placement={pagination}>
         <div
@@ -307,9 +305,7 @@ export function GameList({
                   setFocusedIndex(i);
                   onToggle(id);
                 },
-                boxartSrc: details?.get(game.id)?.hasBoxart
-                  ? gameBoxartUrl(datId, game.id)
-                  : undefined,
+                boxartSrc: hasBoxart?.get(game.id) ? gameBoxartUrl(datId, game.id) : undefined,
                 ownership: ownership?.get(game.id),
               };
               if (mode === 'grid') return <GameTile key={game.id} {...itemProps} />;

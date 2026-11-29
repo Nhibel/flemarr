@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 export const PAGE_SIZE = 50;
 
@@ -36,9 +36,12 @@ export function usePagination<T>(items: T[], pageSize: number = PAGE_SIZE): Pagi
   const pageCount = Math.max(1, Math.ceil(items.length / pageSize));
   const current = Math.min(page, pageCount - 1);
   const start = current * pageSize;
+  // The same array while the page stays the same: the boxart index and the
+  // keyboard focus key their effects and callbacks on it.
+  const pageItems = useMemo(() => items.slice(start, start + pageSize), [items, start, pageSize]);
 
   return {
-    pageItems: items.slice(start, start + pageSize),
+    pageItems,
     page: current,
     pageCount,
     start,
