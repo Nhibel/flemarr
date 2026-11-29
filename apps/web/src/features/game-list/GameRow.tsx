@@ -4,10 +4,8 @@ import type { DisplayMode } from './use-display-mode.js';
 import { StatusTag } from '@/components/StatusTag.js';
 import type { Ownership } from '@/lib/missing-games.js';
 import { formatSize } from '@/lib/format.js';
-
-function totalSize(game: Game): number {
-  return game.roms.reduce((s, r) => s + r.size, 0);
-}
+import { gameMetaLine, totalSize } from './game-meta.js';
+import { MobyGamesLink } from './MobyGamesLink.js';
 
 interface Props {
   game: Game;
@@ -166,7 +164,7 @@ export function GameRow({
               truncate: true,
             })}
           >
-            {[game.region.join('/'), formatSize(totalSize(game))].filter(Boolean).join(' · ')}
+            {gameMetaLine(game)}
           </span>
         )}
       </span>
@@ -192,6 +190,8 @@ export function GameRow({
             ))}
           </span>
 
+          <MobyGamesLink gameName={game.name} />
+
           <span
             className={css({
               fontFamily: 'mono',
@@ -210,6 +210,7 @@ export function GameRow({
       {/* Rightmost, as in the comps. Normal mode only: compact mode's whole
           point is density, and it already fills the row's right edge with
           the region and size. */}
+      {mode !== 'compact' && <MobyGamesLink gameName={game.name} />}
       {mode !== 'compact' && ownership !== undefined && <StatusTag state={ownership} />}
     </div>
   );

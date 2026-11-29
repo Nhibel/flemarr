@@ -141,6 +141,27 @@ export function VersionsIcon() {
   );
 }
 
+/** An arrow out of a box: the link leaves the app for another site. */
+export function ExternalLinkIcon() {
+  return (
+    <svg
+      width="15"
+      height="15"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M14 4h6v6" />
+      <path d="M20 4l-9.5 9.5" />
+      <path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
+    </svg>
+  );
+}
+
 /** Magnifier for the header's inline search field. */
 export function SearchIcon() {
   return (

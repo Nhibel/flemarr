@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { ComponentProps } from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Game } from '@shared/dat.js';
 import { GameRow } from '../GameRow.js';
@@ -84,4 +84,19 @@ describe('GameRow', () => {
       expect(screen.getByText('2.0 MB')).toBeInTheDocument();
     });
   });
+
+  it.each(['normal', 'compact'] as const)(
+    'links to the MobyGames search without toggling the game (%s)',
+    (mode) => {
+      const onToggle = vi.fn();
+      renderRow({ onToggle, mode });
+      const link = screen.getByRole('link', { name: 'Chercher super Mario World sur MobyGames' });
+      expect(link).toHaveAttribute(
+        'href',
+        'https://www.mobygames.com/search/?q=super%20Mario%20World',
+      );
+      fireEvent.click(link);
+      expect(onToggle).not.toHaveBeenCalled();
+    },
+  );
 });
