@@ -23,6 +23,7 @@ function browserJob(over: Partial<QueuedDownload> = {}): QueuedDownload {
     jobId: 'j1',
     datId: 'dat-1',
     target: 'browser',
+    delivery: 'files',
     items: ['a.bin', 'b.bin'].map((romName) => ({
       gameId: 'g1',
       romName,
@@ -95,5 +96,57 @@ describe('useDownloadJobs — browser saves', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('useDownloadJobs — one .zip for the lot', () => {
+  const zipJob = (over: Partial<QueuedDownload> = {}) => browserJob({ delivery: 'zip', ...over });
+
+  it('saves nothing while the lot runs, then the archive once it ends', () => {
+    renderHook(() => useDownloadJobs({ jobs: [zipJob()] }));
+    emit(fileReady('a.bin'));
+    emit(fileReady('b.bin'));
+    expect(triggerBrowserSave).not.toHaveBeenCalled();
+
+    emit({ type: 'complete' });
+    expect(triggerBrowserSave).toHaveBeenCalledOnce();
+    expect(triggerBrowserSave).toHaveBeenCalledWith('/api/downloads/j1/archive', '');
+  });
+
+  it('saves the file itself when the lot holds only one', () => {
+    renderHook(() => useDownloadJobs({ jobs: [zipJob()] }));
+    emit(fileReady('a.bin'));
+    emit({ type: 'complete' });
+    expect(triggerBrowserSave).toHaveBeenCalledWith('/api/x/a.bin', 'a.bin');
+  });
+
+  it('still saves what came through when the lot is cancelled', () => {
+    renderHook(() => useDownloadJobs({ jobs: [zipJob()] }));
+    emit(fileReady('a.bin'));
+    emit(fileReady('b.bin'));
+    emit({ type: 'cancelled' });
+    expect(triggerBrowserSave).toHaveBeenCalledWith('/api/downloads/j1/archive', '');
+  });
+
+  it('saves nothing when no file came through', () => {
+    renderHook(() => useDownloadJobs({ jobs: [zipJob()] }));
+    emit({ type: 'complete' });
+    expect(triggerBrowserSave).not.toHaveBeenCalled();
+  });
+
+  it('does not save again an end an earlier page already handled', () => {
+    renderHook(() => useDownloadJobs({ jobs: [zipJob({ handledEvents: 3 })] }));
+    emit(fileReady('a.bin'));
+    emit(fileReady('b.bin'));
+    emit({ type: 'complete' });
+    expect(triggerBrowserSave).not.toHaveBeenCalled();
+  });
+
+  it('keeps the ready files in the job state, for the card to offer again', () => {
+    const { result } = renderHook(() => useDownloadJobs({ jobs: [zipJob()] }));
+    emit(fileReady('a.bin'));
+    expect(result.current.jobStates.get('j1')?.readyFiles).toEqual([
+      { url: '/api/x/a.bin', name: 'a.bin' },
+    ]);
   });
 });

@@ -43,6 +43,7 @@ function makeJob(jobId: string, gameId: string, romName: string): QueuedDownload
       },
     ],
     target: 'server',
+    delivery: 'files',
     destinationDir: '/roms',
   };
 }
@@ -167,6 +168,7 @@ describe('DownloadManager — one row per game', () => {
       jobId: 'j1',
       datId: 'dat-1',
       target: 'server',
+      delivery: 'files',
       destinationDir: '/roms',
       items: ['d1.bin', 'd2.bin', 'g.cue'].map((romName) => ({
         gameId: 'g1',
@@ -217,7 +219,12 @@ describe('DownloadManager — one row per game', () => {
 
     expect(resolveGames).not.toHaveBeenCalled();
     expect(startDownload).toHaveBeenCalledWith(
-      expect.objectContaining({ datId: 'dat-1', target: 'server', destinationDir: '/roms' }),
+      expect.objectContaining({
+        datId: 'dat-1',
+        target: 'server',
+        delivery: 'files',
+        destinationDir: '/roms',
+      }),
     );
     // Every file of the game goes back in, not just the one that failed:
     // the others were cancelled when it died.
@@ -308,6 +315,7 @@ describe('DownloadManager — the card counts one unit throughout', () => {
       jobId: 'j1',
       datId: 'dat-1',
       target: 'browser',
+      delivery: 'files',
       items: [
         ['g1', 'a-d1.bin'],
         ['g1', 'a-d2.bin'],

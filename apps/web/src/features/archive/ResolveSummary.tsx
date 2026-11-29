@@ -1,8 +1,15 @@
 import { css } from '@/styled-system/css';
 import { Button } from '@/components/Button.js';
 import { Chip } from '@/components/Chip.js';
+import { SegmentedControl } from '@/components/SegmentedControl.js';
+import type { Delivery } from '@shared/download.js';
 import type { ResolveSummary as Summary } from './resolve-summary.js';
 import { plural } from '@/lib/plural.js';
+
+const DELIVERY_OPTIONS = [
+  { value: 'zip', label: 'Un seul .zip' },
+  { value: 'files', label: 'Par jeu' },
+] as const satisfies readonly { value: Delivery; label: string }[];
 
 /**
  * The resolve outcome at a glance: how many games are complete, partial or
@@ -15,6 +22,7 @@ export function ResolveSummary({
   queuing,
   canDownload,
   onDownload,
+  delivery,
 }: {
   summary: Summary;
   /** From destinationLabel(); null shows nothing next to the button. */
@@ -22,6 +30,8 @@ export function ResolveSummary({
   queuing: boolean;
   canDownload: boolean;
   onDownload: () => void;
+  /** Browser target only: one .zip for the lot, or each file on its own. */
+  delivery?: { value: Delivery; onChange: (delivery: Delivery) => void };
 }) {
   const fileCount = summary.downloadableCount;
   const hasDownloadable = fileCount > 0;
@@ -40,6 +50,14 @@ export function ResolveSummary({
           <Button onClick={onDownload} disabled={!canDownload} className={css({ flexShrink: 0 })}>
             {queuing ? 'Lancement…' : downloadLabel}
           </Button>
+          {delivery && (
+            <SegmentedControl
+              options={DELIVERY_OPTIONS}
+              value={delivery.value}
+              onChange={delivery.onChange}
+              className={css({ flexShrink: 0 })}
+            />
+          )}
           <span
             className={css({
               fontSize: 'sm',

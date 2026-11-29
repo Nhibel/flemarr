@@ -5,6 +5,8 @@ import { openJobStream } from '@/lib/job-stream.js';
 import type { JobStream } from '@/lib/job-stream.js';
 import { triggerBrowserSave } from '@/lib/browser-save.js';
 import { fullyDownloadedGameIds } from './completed-games.js';
+import { zipDeliverySave } from './zip-save.js';
+import type { ReadyFile } from './zip-save.js';
 import { applyDownloadEvent, initJobState, isFinalEvent } from './job-state.js';
 import type { JobState, QueuedDownload } from './job-state.js';
 
@@ -59,6 +61,9 @@ export function useDownloadJobs({ jobs, onGamesDownloaded, onAllDone }: Options)
 
       let received = 0;
       let handled = queued.handledEvents ?? 0;
+      // Rebuilt on a replay along with everything else.
+      let readyFiles: ReadyFile[] = [];
+      const isZip = queued.target === 'browser' && queued.delivery === 'zip';
 
       const handleMessage = (data: string) => {
         const parsed = downloadEventSchema.safeParse(JSON.parse(data) as unknown);
@@ -66,8 +71,16 @@ export function useDownloadJobs({ jobs, onGamesDownloaded, onAllDone }: Options)
         const event = parsed.data;
         received++;
         const isReplayed = received <= handled;
-        if (event.type === 'file-ready' && !isReplayed) {
-          triggerBrowserSave(event.downloadUrl, event.romName);
+        if (event.type === 'file-ready') {
+          readyFiles.push({ url: event.downloadUrl, name: event.romName });
+          if (!isReplayed && !isZip) triggerBrowserSave(event.downloadUrl, event.romName);
+        }
+        // A .zip delivery saves once, when the job ends, done or cancelled:
+        // the files that made it through are worth having either way.
+        const isEnd = event.type === 'complete' || event.type === 'cancelled';
+        if (isEnd && isZip && !isReplayed) {
+          const save = zipDeliverySave(queued.jobId, readyFiles);
+          if (save) triggerBrowserSave(save.url, save.name);
         }
         applyEvent(queued.jobId, event);
         if (isFinalEvent(event)) stream.close();
@@ -81,6 +94,7 @@ export function useDownloadJobs({ jobs, onGamesDownloaded, onAllDone }: Options)
         onReplay: () => {
           handled = Math.max(handled, received);
           received = 0;
+          readyFiles = [];
           restartJob(queued);
         },
         // The job may still run server-side, but we can't observe it anymore;

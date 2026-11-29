@@ -1,5 +1,6 @@
 import type { DownloadEvent } from '@/lib/api.js';
-import type { DownloadItem } from '@shared/download.js';
+import type { Delivery, DownloadItem } from '@shared/download.js';
+import type { ReadyFile } from './zip-save.js';
 import type { ItemStatus } from './game-status.js';
 
 export interface QueuedDownload {
@@ -13,6 +14,8 @@ export interface QueuedDownload {
   items: DownloadItem[];
   target: 'server' | 'browser';
   destinationDir?: string;
+  /** Browser target: each file saved as it is ready, or the lot as one .zip. */
+  delivery: Delivery;
   /**
    * Events a previous page already handled, for a job picked up after a
    * reload: the stream replays them, and a browser save among them must not
@@ -53,6 +56,9 @@ export interface JobState {
   jobId: string;
   target: 'server' | 'browser';
   destinationDir?: string;
+  delivery: Delivery;
+  /** Every file the server announced as ready, in order: what a .zip holds. */
+  readyFiles: ReadyFile[];
   status: JobStatus;
   items: ItemState[];
   /**
@@ -68,6 +74,8 @@ export function initJobState(queued: QueuedDownload): JobState {
     jobId: queued.jobId,
     target: queued.target,
     destinationDir: queued.destinationDir,
+    delivery: queued.delivery,
+    readyFiles: [],
     status: 'running',
     items: queued.items.map((item) => ({
       gameId: item.gameId,
@@ -79,6 +87,10 @@ export function initJobState(queued: QueuedDownload): JobState {
     })),
     gameConversions: new Map(),
   };
+}
+
+function markDone(item: ItemState): ItemState {
+  return { ...item, status: 'done', progress: 100 };
 }
 
 /** True once the server will send nothing more for this job. */
@@ -109,12 +121,14 @@ export function applyDownloadEvent(job: JobState, event: DownloadEvent): JobStat
         status: 'extracting',
       }));
     case 'file-done':
-    case 'file-ready':
-      return updateItem(job, event.gameId, event.romName, (item) => ({
-        ...item,
-        status: 'done',
-        progress: 100,
-      }));
+      return updateItem(job, event.gameId, event.romName, markDone);
+    case 'file-ready': {
+      const ready = {
+        ...job,
+        readyFiles: [...job.readyFiles, { url: event.downloadUrl, name: event.romName }],
+      };
+      return updateItem(ready, event.gameId, event.romName, markDone);
+    }
     case 'file-failed':
       return updateItem(job, event.gameId, event.romName, (item) => ({
         ...item,

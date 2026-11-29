@@ -16,7 +16,8 @@ export function itemsOfGame(queued: QueuedDownload, gameId: string): DownloadIte
 
 /**
  * A retry is a new download to the same place as the job it comes from:
- * same DAT, same target, same folder when the target is the server.
+ * same DAT, same target, same folder when the target is the server, same
+ * way of saving when it is the browser.
  */
 export function buildRetryRequest(queued: QueuedDownload, items: DownloadItem[]): DownloadRequest {
   if (queued.target === 'server') {
@@ -25,7 +26,8 @@ export function buildRetryRequest(queued: QueuedDownload, items: DownloadItem[])
       items,
       target: 'server',
       destinationDir: queued.destinationDir,
+      delivery: 'files',
     };
   }
-  return { datId: queued.datId, items, target: 'browser' };
+  return { datId: queued.datId, items, target: 'browser', delivery: queued.delivery };
 }

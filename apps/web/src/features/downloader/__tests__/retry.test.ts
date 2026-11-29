@@ -10,6 +10,7 @@ function queued(target: 'server' | 'browser'): QueuedDownload {
     datId: 'dat-1',
     target,
     destinationDir: target === 'server' ? '/roms/snes' : undefined,
+    delivery: 'files',
     items: [
       { gameId: 'g1', romName: 'a.sfc', expectedCrc: 'aabbccdd', sources: [SOURCE] },
       { gameId: 'g2', romName: 'b.sfc', expectedCrc: 'aabbccde', sources: [SOURCE] },
@@ -32,6 +33,7 @@ describe('buildRetryRequest', () => {
       datId: 'dat-1',
       items: job.items,
       target: 'server',
+      delivery: 'files',
       destinationDir: '/roms/snes',
     });
   });
@@ -42,6 +44,7 @@ describe('buildRetryRequest', () => {
       datId: 'dat-1',
       items: job.items,
       target: 'browser',
+      delivery: 'files',
     });
   });
 });

@@ -7,6 +7,7 @@ import { useSettings } from '@/lib/use-settings.js';
 import { useSystemFolder } from '@/lib/use-system-folder.js';
 import type { QueuedDownload } from '@/features/downloader/job-state.js';
 import { buildDownloadItems } from './build-items.js';
+import { useDelivery } from './use-delivery.js';
 import { sourceKeyOf, summarizeResolve } from './resolve-summary.js';
 import type { ResolveSummary } from './resolve-summary.js';
 import { gamesToResolve, resolvePanelFlags } from './resolve-panel-flags.js';
@@ -57,6 +58,7 @@ export function useResolvePanel({
   // Réglages' topology section, which writes downloadTarget).
   const { data: settingsData } = useSettings();
   const downloadTarget = settingsData?.downloadTarget ?? 'server';
+  const [delivery, setDelivery] = useDelivery();
 
   // The system's folder, chosen once in SystemFolderBar — the server
   // download's actual destination, or (in browser mode) just the folder the
@@ -118,8 +120,8 @@ export function useResolvePanel({
     const items = buildDownloadItems(result, selectedSourceIndex);
     if (items.length === 0) return;
     const request: DownloadRequest = isServerTarget
-      ? { datId, items, target: 'server', destinationDir }
-      : { datId, items, target: 'browser' };
+      ? { datId, items, target: 'server', destinationDir, delivery: 'files' }
+      : { datId, items, target: 'browser', delivery };
     setQueuing(true);
     try {
       const jobId = await startDownload(request);
@@ -131,6 +133,7 @@ export function useResolvePanel({
     }
   }, [
     datId,
+    delivery,
     destinationDir,
     isServerTarget,
     isStale,
@@ -150,6 +153,8 @@ export function useResolvePanel({
 
   return {
     downloadTarget,
+    delivery,
+    setDelivery,
     destinationDir,
     effectiveGameIds,
     excludeOwned,

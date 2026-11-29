@@ -23,6 +23,7 @@ function job(over: Partial<JobState> = {}): JobState {
   return {
     jobId: 'job1',
     target: 'server',
+    delivery: 'files',
     destinationDir: '/roms/psx',
     status: 'running',
     items: [
@@ -30,6 +31,7 @@ function job(over: Partial<JobState> = {}): JobState {
       item({ gameId: 'b', romName: 'Beta.bin' }),
     ],
     gameConversions: new Map(),
+    readyFiles: [],
     ...over,
   };
 }
@@ -66,7 +68,7 @@ describe('JobCard', () => {
   });
 
   it('says the browser is the destination of a browser job, and explains it', () => {
-    renderCard(job({ target: 'browser', destinationDir: undefined }));
+    renderCard(job({ target: 'browser', delivery: 'files', destinationDir: undefined }));
     expect(screen.getByText('→ Mon navigateur')).toBeInTheDocument();
     expect(screen.getByText(/arrivent dans les téléchargements/)).toBeInTheDocument();
   });

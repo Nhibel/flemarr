@@ -80,6 +80,11 @@ export function ResolvePanel({
             queuing={panel.queuing}
             canDownload={panel.canDownload}
             onDownload={() => void panel.download()}
+            delivery={
+              panel.downloadTarget === 'browser'
+                ? { value: panel.delivery, onChange: panel.setDelivery }
+                : undefined
+            }
           />
 
           <div className={css({ display: 'flex', flexDirection: 'column', gap: '2' })}>

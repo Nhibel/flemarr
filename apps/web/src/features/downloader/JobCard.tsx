@@ -12,6 +12,7 @@ import type { JobState, JobStatus } from './job-state.js';
 import type { RetryMode } from './retry.js';
 import { computeEta, formatEta } from './transfer-rate.js';
 import { useTransferRates } from './use-transfer-rates.js';
+import { ZipDeliveryBar } from './ZipDeliveryBar.js';
 
 // Whole static classes rather than a colour picked at runtime: Panda
 // extracts CSS at build time, so every value must be visible in the source.
@@ -125,6 +126,7 @@ export function JobCard({ state, onRetry }: Props) {
           {progressLine(summary)}
           {eta !== undefined && ` — ${formatEta(eta)}`}
         </p>
+        <ZipDeliveryBar state={state} />
 
         {/* One row per game. The conversion step used to be a separate list
             below, which split a single game across two places on screen. */}
@@ -142,7 +144,11 @@ export function JobCard({ state, onRetry }: Props) {
           ))}
         </div>
       </Card>
-      <JobNote target={state.target} hasConversion={state.gameConversions.size > 0} />
+      <JobNote
+        target={state.target}
+        isZip={state.delivery === 'zip'}
+        hasConversion={state.gameConversions.size > 0}
+      />
     </div>
   );
 }
@@ -157,11 +163,22 @@ export function JobCard({ state, onRetry }: Props) {
  */
 function JobNote({
   target,
+  isZip,
   hasConversion,
 }: {
   target: 'server' | 'browser';
+  isZip: boolean;
   hasConversion: boolean;
 }) {
+  if (target === 'browser' && isZip) {
+    return (
+      <p className={css({ fontSize: 'xs', color: 'status.info.text', lineHeight: '1.5' })}>
+        Vérifiés côté serveur <strong>avant</strong> l&apos;envoi, les fichiers arrivent ensemble à
+        la fin du lot, dans un seul <code>.zip</code> sans compression : décompresse-le pour les
+        ranger.
+      </p>
+    );
+  }
   if (target === 'browser') {
     return (
       <p className={css({ fontSize: 'xs', color: 'status.info.text', lineHeight: '1.5' })}>

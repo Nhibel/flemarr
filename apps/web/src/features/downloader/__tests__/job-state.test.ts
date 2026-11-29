@@ -9,6 +9,7 @@ function queued(): QueuedDownload {
     jobId: 'job-1',
     datId: 'dat-1',
     target: 'server',
+    delivery: 'files',
     destinationDir: '/roms',
     items: [
       { gameId: 'g1', romName: 'disc1.bin', expectedCrc: 'aabbccdd', sources: [SOURCE] },

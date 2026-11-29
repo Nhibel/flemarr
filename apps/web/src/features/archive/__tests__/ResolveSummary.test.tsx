@@ -51,4 +51,20 @@ describe('ResolveSummary', () => {
     renderSummary({ queuing: true, canDownload: false });
     expect(screen.getByRole('button', { name: 'Lancement…' })).toBeDisabled();
   });
+
+  it('offers the .zip or per-game choice when one is given', async () => {
+    const onChange = vi.fn();
+    renderSummary({ delivery: { value: 'zip', onChange } });
+    expect(screen.getByRole('button', { name: 'Un seul .zip' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Par jeu' }));
+    expect(onChange).toHaveBeenCalledWith('files');
+  });
+
+  it('offers no such choice for a download to the server', () => {
+    renderSummary();
+    expect(screen.queryByRole('button', { name: 'Un seul .zip' })).toBeNull();
+  });
 });
