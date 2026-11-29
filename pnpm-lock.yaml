@@ -57,7 +57,7 @@ importers:
         specifier: ^10.3.1
         version: 10.3.1
       yazl:
-        specifier: ^3
+        specifier: ^3.3.1
         version: 3.3.1
       zod:
         specifier: ^3.23.0
