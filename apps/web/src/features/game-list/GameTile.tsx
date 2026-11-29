@@ -126,6 +126,7 @@ export function GameTile({
             <StatusTag state={ownership} />
           </span>
         )}
+        <MobyGamesLink gameName={game.name} placement="overlay" />
       </span>
 
       <span
@@ -142,20 +143,17 @@ export function GameTile({
         {game.name}
       </span>
 
-      <span className={css({ display: 'flex', alignItems: 'center', gap: '1', mt: '-1' })}>
-        <span
-          className={css({
-            flex: '1',
-            minW: '0',
-            fontFamily: 'mono',
-            fontSize: 'xs',
-            color: 'fg.data',
-            truncate: true,
-          })}
-        >
-          {gameMetaLine(game)}
-        </span>
-        <MobyGamesLink gameName={game.name} />
+      <span
+        className={css({
+          mt: '-1',
+          fontFamily: 'mono',
+          fontSize: 'xs',
+          color: 'fg.data',
+          truncate: true,
+        })}
+        title={gameMetaLine(game)}
+      >
+        {gameMetaLine(game)}
       </span>
     </div>
   );

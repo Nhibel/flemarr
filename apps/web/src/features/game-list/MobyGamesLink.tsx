@@ -2,7 +2,7 @@ import { css } from '@/styled-system/css';
 import { ExternalLinkIcon } from '@/components/icons.js';
 import { mobyGamesSearchUrl, searchTitle } from './search-title.js';
 
-const linkClass = css({
+const linkBaseRaw = css.raw({
   display: 'inline-flex',
   alignItems: 'center',
   justifyContent: 'center',
@@ -17,6 +17,20 @@ const linkClass = css({
   _focusVisible: { outline: '2px solid token(colors.accent.solid)', outlineOffset: '-2px' },
 });
 
+// `inline` beside a row's text; `overlay` on a tile's boxart, on a surface
+// that keeps the icon readable over any cover, where it leaves the line
+// under the art its full width for the region and size.
+const LINK_CLASS = {
+  inline: css(linkBaseRaw),
+  overlay: css(linkBaseRaw, {
+    position: 'absolute',
+    top: '1.5',
+    right: '1.5',
+    bg: 'bg.surface',
+    _hover: { bg: 'bg.muted' },
+  }),
+} as const;
+
 /**
  * Opens MobyGames' search for the game in a new tab. It sits inside a row
  * or a tile whose own click toggles the selection: neither the press nor
@@ -27,7 +41,13 @@ const linkClass = css({
  * and its pagination. From the keyboard, Enter on the focused game opens
  * the same search (GameList's key handler).
  */
-export function MobyGamesLink({ gameName }: { gameName: string }) {
+export function MobyGamesLink({
+  gameName,
+  placement = 'inline',
+}: {
+  gameName: string;
+  placement?: keyof typeof LINK_CLASS;
+}) {
   return (
     <a
       href={mobyGamesSearchUrl(gameName)}
@@ -36,7 +56,7 @@ export function MobyGamesLink({ gameName }: { gameName: string }) {
       tabIndex={-1}
       aria-label={`Chercher ${searchTitle(gameName)} sur MobyGames`}
       title="Chercher sur MobyGames"
-      className={linkClass}
+      className={LINK_CLASS[placement]}
       onPointerDown={(event) => event.stopPropagation()}
       onClick={(event) => event.stopPropagation()}
     >
