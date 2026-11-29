@@ -348,6 +348,13 @@ the Settings page and from the shared schema. Box art (phase 10,
 libretro-thumbnails) is untouched and remains the only per-game visual
 info the app shows.
 
+**Later (2026-11-29), outside any phase:** a grid display mode ("Grille",
+large boxart) joined Compact and Normal, and every game links to its
+MobyGames *search*. Not a revival of this phase: the app shows no game
+information of its own and calls no game-information API. The link is a
+search because nothing in a DAT gives MobyGames' own game id, and matching
+titles against an API is the work this phase dropped.
+
 ---
 
 ## Phase 12 — Download target: server or browser

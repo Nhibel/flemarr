@@ -2,6 +2,11 @@
 
 Every version published as a Docker image (`ghcr.io/nhibel/flemarr`). Upgrading keeps your data; see [docs/backup-and-upgrade.md](./docs/backup-and-upgrade.md).
 
+## Unreleased
+
+- **Grid view.** A third display mode, "Grille", beside Compact and Normal: the games as tiles with large boxart. ← → move between games, ↑ ↓ between rows.
+- Every game links to its MobyGames search (↗), in a new tab; Enter does the same for the game focused from the keyboard.
+
 ## 0.1.7 — 2026-11-29
 
 - **Browser downloads as one .zip.** Beside the download button: "Un seul .zip" (the default) saves the whole lot as one archive when it ends — one save prompt instead of one per file — or "Par jeu", file by file as before. The server keeps the lot until the archive is sent: it needs the room for all of it.

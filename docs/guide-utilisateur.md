@@ -72,6 +72,10 @@ L'écran d'accueil montre vos consoles sous forme de cartes ; le bouton **+ Ajou
 
 La liste des jeux s'affiche, avec jaquette, nom, région et taille. On peut chercher, filtrer, et cocher les jeux qu'on veut avoir dans sa collection.
 
+Trois présentations, au-dessus de la liste : **Compact** (une ligne serrée, sans image), **Normal** (une ligne avec une petite jaquette) et **Grille** (des tuiles, la jaquette en grand). En grille, les flèches ← → passent d'un jeu à l'autre et ↑ ↓ d'une rangée à l'autre ; Espace coche le jeu, comme dans la liste. Le choix est gardé d'une visite à l'autre.
+
+L'icône ↗ sur chaque jeu ouvre sa recherche sur **MobyGames**, dans un nouvel onglet : dates de sortie, éditeur, captures, toutes les versions. C'est une recherche par titre, pas un lien direct vers la fiche : un clic de plus mène au bon jeu, et un titre japonais ou traduit peut demander de choisir parmi plusieurs résultats. Au clavier, Entrée fait la même chose pour le jeu sélectionné par les flèches.
+
 ### 4. Scanner ce qu'on a déjà (optionnel, mais recommandé)
 
 Si on a déjà des ROMs sur son disque (dans un dossier existant, même mal rangé ou mal nommé), l'appli peut scanner ce dossier : elle calcule l'empreinte de chaque fichier et la compare au DAT. Les fichiers reconnus sont marqués comme possédés ; ceux qui sont mal nommés sont listés avec leur nom officiel, on coche ceux à corriger et un bouton les renomme d'un coup. Si un autre fichier porte déjà le bon nom (doublon), il est laissé tel quel et signalé. Les fichiers absents du DAT restent inchangés : ce sont souvent d'autres versions (Europe, France…) d'un jeu de la liste. Le bouton **Rattacher** indique de quel jeu il s'agit : il compte alors comme possédé (« Autre version »), sans renommer le fichier, et **Détacher** annule. **Tout rattacher…** propose un jeu pour chaque fichier d'un coup : seuls ceux dont le titre est exactement celui d'un seul jeu, pas encore possédé, sont cochés d'office ; les autres sont à vérifier, car seul le titre est comparé, pas le contenu. Un jeu déjà converti en `.chd` est reconnu par son nom de fichier ; s'il a été renommé, l'application le décompresse pour l'identifier, ce qui prend quelques secondes. Le résultat du dernier scan est gardé : pas besoin de rescanner à chaque visite.
@@ -118,7 +122,7 @@ Certaines collections sur archive.org demandent un compte pour y accéder. L'app
 - **Elle n'émule rien.** C'est un outil de rangement de fichiers, pas un émulateur — il faut un programme séparé (RetroArch, EmuDeck, etc.) pour jouer.
 - **Elle n'est pas multi-utilisateur.** C'est un outil personnel, pensé pour un usage privé (« homelab »).
 - **Elle ne protège pas l'accès par un mot de passe.** Elle est prévue pour rester sur un réseau local ou personnel, pas exposée directement sur internet sans protection supplémentaire.
-- **Elle ne récupère pas de descriptions ou d'informations détaillées sur les jeux** (année, genre, résumé) — seules les jaquettes sont affichées.
+- **Elle ne récupère pas de descriptions ou d'informations détaillées sur les jeux** (année, genre, résumé) — seules les jaquettes sont affichées. Le lien MobyGames de chaque jeu mène à ces informations, sur leur site.
 
 ---
 
