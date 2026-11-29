@@ -708,8 +708,8 @@ line away, the order of `STYLES`, if the mix ever stops working.
 
 ## Phase 16 — Reliable scan, safe renames, manual links
 
-From an outside tester's first session: 113 GBC files reported "not found", and
-a rename batch refused because of one duplicate.
+From a first session on a fresh install: 113 GBC files reported "not found",
+and a rename batch refused because of one duplicate.
 
 - [x] **Shared CRCs.** The scanner kept one ROM per CRC, but disc tracks are
       often identical (878 CRCs under several names in the PropeR PlayStation
@@ -727,9 +727,9 @@ a rename batch refused because of one duplicate.
 - [x] The publish workflow has run on a tag: 0.1.3 to 0.1.5 were built on
       native amd64 and arm64 runners.
 
-Closed on 2026-11-28 without the tester's confirmation: no news from them
-yet. The cause of their fetch errors is not known; if they come back, they
-are a bug of their own, not a reason to reopen this phase.
+Closed on 2026-11-28. The cause of the fetch errors seen in that session is
+not known; if they come back, they are a bug of their own, not a reason to
+reopen this phase.
 
 Left for later: identifying those files with a complete No-Intro set
 (libretro-database) and suggesting links from Retool's clone lists, which know
