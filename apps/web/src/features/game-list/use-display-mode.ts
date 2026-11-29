@@ -1,9 +1,16 @@
 import { useState } from 'react';
 import { STORAGE_KEYS } from '@/lib/storage-keys.js';
 
-export type DisplayMode = 'compact' | 'normal';
+export type DisplayMode = 'compact' | 'normal' | 'grid';
 
-export const DISPLAY_MODES: DisplayMode[] = ['compact', 'normal'];
+/** The modes a GameRow draws; 'grid' draws GameTiles instead. */
+export type RowMode = Exclude<DisplayMode, 'grid'>;
+
+export const DISPLAY_MODES: DisplayMode[] = ['compact', 'normal', 'grid'];
+
+function isDisplayMode(value: string | null): value is DisplayMode {
+  return DISPLAY_MODES.some((mode) => mode === value);
+}
 
 const STORAGE_KEY = STORAGE_KEYS.displayMode;
 
@@ -12,7 +19,7 @@ function load(): DisplayMode {
     const raw = localStorage.getItem(STORAGE_KEY);
     // A stored 'detailed' from before that mode was retired falls through
     // to the 'normal' default below — no migration needed.
-    return raw === 'compact' || raw === 'normal' ? raw : 'normal';
+    return isDisplayMode(raw) ? raw : 'normal';
   } catch {
     return 'normal';
   }

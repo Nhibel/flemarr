@@ -1,20 +1,19 @@
-import { useRef, useState, useCallback, useEffect } from 'react';
+import { useRef } from 'react';
 import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { css } from '@/styled-system/css';
 import { GameRow } from './GameRow.js';
+import { GameTile } from './GameTile.js';
+import { GameListToolbar } from './GameListToolbar.js';
 import { usePagination } from './use-pagination.js';
-import { useDisplayMode, DISPLAY_MODES } from './use-display-mode.js';
-import { usePageSize, PAGE_SIZES, resolvePageSize } from './use-page-size.js';
+import { useDisplayMode } from './use-display-mode.js';
+import { usePageSize, resolvePageSize } from './use-page-size.js';
+import { useListFocus } from './use-list-focus.js';
 import { fetchGameDetails } from '@/lib/api.js';
 import { gameBoxartUrl } from '@/lib/asset-urls.js';
 import { queryKeys } from '@/lib/query-keys.js';
-import { SearchIcon } from '@/components/icons.js';
 import type { Game } from '@shared/dat.js';
 import type { Ownership } from '@/lib/missing-games.js';
-import { plural } from '@/lib/plural.js';
-
-const MODE_LABELS = { compact: 'Compact', normal: 'Normal' } as const;
 
 interface Props {
   datId: string;
@@ -115,6 +114,14 @@ const listboxBelowClass = css({
   },
 });
 
+// As many columns as fit at 160px or more: four beside the Steam Deck's
+// sidebar, six on a desktop, two on a phone.
+const gridClass = css({
+  display: 'grid',
+  gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))',
+  gap: '1',
+});
+
 const LISTBOX_CLASS: Record<PaginationPlacement, string> = {
   below: listboxBelowClass,
   // Inside the card: the card draws the surface, this only scrolls.
@@ -188,7 +195,6 @@ export function GameList({
   pagination = 'below',
 }: Props) {
   const listRef = useRef<HTMLDivElement>(null);
-  const [focusedIndex, setFocusedIndex] = useState<number>(-1);
   const [mode, setMode] = useDisplayMode();
   const [pageSize, setPageSize] = usePageSize();
   const { pageItems, page, pageCount, start, total, next, prev } = usePagination(
@@ -214,50 +220,11 @@ export function GameList({
     gcTime: Infinity,
   });
 
-  // -2 is "focus the last row once the previous page rendered": its length
-  // isn't knowable at the time of the ArrowUp keydown that crossed the page.
-  const resolvedFocus = focusedIndex === -2 ? pageItems.length - 1 : focusedIndex;
-
-  // Arrow keys move within the page and cross page boundaries at its edges,
-  // so keyboard users can still walk the whole list like before pagination.
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (pageItems.length === 0) return;
-
-      if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        if (resolvedFocus >= pageItems.length - 1) {
-          if (page < pageCount - 1) {
-            next();
-            setFocusedIndex(0);
-          }
-        } else {
-          setFocusedIndex(resolvedFocus + 1);
-        }
-      } else if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        if (resolvedFocus <= 0) {
-          if (page > 0) {
-            prev();
-            setFocusedIndex(-2);
-          }
-        } else {
-          setFocusedIndex(resolvedFocus - 1);
-        }
-      } else if (e.key === ' ' && resolvedFocus >= 0) {
-        e.preventDefault();
-        const game = pageItems[resolvedFocus];
-        if (game) onToggle(game.id);
-      }
-    },
-    [pageItems, resolvedFocus, page, pageCount, next, prev, onToggle],
-  );
-
-  useEffect(() => {
-    if (resolvedFocus < 0) return;
-    const el = listRef.current?.children[resolvedFocus];
-    if (el instanceof HTMLElement) el.scrollIntoView?.({ block: 'nearest' });
-  }, [resolvedFocus, page]);
+  const {
+    focusedIndex: resolvedFocus,
+    setFocusedIndex,
+    handleKeyDown,
+  } = useListFocus({ pageItems, page, pageCount, next, prev, onToggle, itemsRef: listRef });
 
   function goToPage(dir: 'next' | 'prev') {
     (dir === 'next' ? next : prev)();
@@ -265,133 +232,17 @@ export function GameList({
     listRef.current?.parentElement?.scrollTo?.({ top: 0 });
   }
 
-  // The toolbar renders in both the empty and non-empty cases on purpose:
-  // it holds the search field, and a search that filters everything out
-  // must still leave the user a box to clear.
+  // Rendered in the empty case too: see GameListToolbar.
   const toolbar = (
-    <div
-      className={css({
-        display: 'flex',
-        alignItems: 'center',
-        gap: '2',
-        justifyContent: 'space-between',
-        mb: '2',
-        flexShrink: '0',
-      })}
-    >
-      <label
-        className={css({
-          display: 'flex',
-          alignItems: 'center',
-          gap: '2',
-          flex: '1',
-          minWidth: '0',
-          px: '3',
-          bg: 'bg.inset',
-          borderRadius: '12px',
-          color: 'fg.subtle',
-          _focusWithin: {
-            _nightdrive: { boxShadow: '0 0 0 1px #37EBF3' },
-            _contraste: { boxShadow: '0 0 0 1px #37EBF3' },
-          },
-        })}
-      >
-        <SearchIcon />
-        <span className={css({ srOnly: true })}>Rechercher un jeu</span>
-        <input
-          type="search"
-          placeholder={`Rechercher parmi ${totalGames} ${plural(totalGames, 'jeu', 'jeux')}…`}
-          value={search}
-          onChange={(e) => onSearch(e.target.value)}
-          className={css({
-            flex: '1',
-            minWidth: '0',
-            py: '2',
-            bg: 'transparent',
-            border: 'none',
-            outline: 'none',
-            color: 'fg.default',
-            fontSize: 'sm',
-          })}
-        />
-      </label>
-
-      {/* How many games per page. "Tout" renders every filtered game at
-          once with no virtualisation — fine on a desktop, heavy on the
-          Deck past a thousand rows, which is why 50 stays the default. */}
-      <label
-        className={css({
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '1.5',
-          flexShrink: '0',
-          fontSize: 'xs',
-          color: 'fg.subtle',
-        })}
-      >
-        Par page
-        <select
-          value={String(pageSize)}
-          onChange={(e) =>
-            setPageSize(
-              e.target.value === 'all' ? 'all' : (Number(e.target.value) as 20 | 50 | 100),
-            )
-          }
-          className={css({
-            px: '2',
-            minH: '28px',
-            fontSize: 'xs',
-            fontFamily: 'mono',
-            cursor: 'pointer',
-            borderRadius: '9px',
-          })}
-        >
-          {PAGE_SIZES.map((s) => (
-            <option key={String(s)} value={String(s)}>
-              {s === 'all' ? 'Tout' : s}
-            </option>
-          ))}
-        </select>
-      </label>
-
-      {/* A segmented control, not two separate outlined buttons: the two
-          modes are mutually exclusive, and one track with a sliding filled
-          thumb says that where two bordered pills did not. */}
-      <div
-        className={css({
-          display: 'inline-flex',
-          gap: '0.5',
-          flexShrink: '0',
-          p: '0.5',
-          bg: 'bg.muted',
-          borderRadius: '12px',
-        })}
-      >
-        {DISPLAY_MODES.map((m) => (
-          <button
-            key={m}
-            type="button"
-            aria-pressed={mode === m}
-            onClick={() => setMode(m)}
-            className={css({
-              px: '2.5',
-              py: '1',
-              minH: '28px',
-              fontSize: 'xs',
-              fontWeight: mode === m ? 'bold' : 'medium',
-              border: 'none',
-              borderRadius: '9px',
-              cursor: 'pointer',
-              bg: mode === m ? 'accent.solid' : 'transparent',
-              color: mode === m ? 'accent.fg' : 'fg.subtle',
-              _hover: { color: mode === m ? 'accent.fg' : 'fg.default' },
-            })}
-          >
-            {MODE_LABELS[m]}
-          </button>
-        ))}
-      </div>
-    </div>
+    <GameListToolbar
+      search={search}
+      onSearch={onSearch}
+      totalGames={totalGames}
+      pageSize={pageSize}
+      onPageSize={setPageSize}
+      mode={mode}
+      onMode={setMode}
+    />
   );
 
   if (games.length === 0) {
@@ -420,14 +271,14 @@ export function GameList({
           }}
           className={LISTBOX_CLASS[pagination]}
         >
-          <div ref={listRef}>
-            {pageItems.map((game, i) => (
-              <GameRow
-                key={game.id}
-                game={game}
-                isSelected={selected.has(game.id)}
-                isFocused={resolvedFocus === i}
-                // POINTERDOWN, not click, and this is the whole fix.
+          <div ref={listRef} className={mode === 'grid' ? gridClass : undefined}>
+            {pageItems.map((game, i) => {
+              const itemProps = {
+                game,
+                isSelected: selected.has(game.id),
+                isFocused: resolvedFocus === i,
+                // POINTERDOWN, not click, and this is the whole fix. Tiles
+                // too: they are the same plain, non-focusable divs.
                 //
                 // A row is a plain, non-focusable div, so pressing one moves
                 // the browser's focus to the nearest focusable ancestor —
@@ -435,7 +286,7 @@ export function GameList({
                 // then falls back to "focus row 0" whenever nothing was
                 // focused yet (the first press after mounting, and the first
                 // press after Suivant/Précédent, which reset the index to
-                // -1), and the effect above scrolls row 0 into view.
+                // -1), and useListFocus scrolls row 0 into view.
                 //
                 // All of that happens while the button is still down. The
                 // list has therefore scrolled to the top before the user
@@ -448,21 +299,22 @@ export function GameList({
                 // this and could not work: that click never reaches a row.
                 // pointerdown runs before the focus moves, so onFocus finds
                 // an index already set and leaves it alone.
-                onPointerDown={() => setFocusedIndex(i)}
-                onToggle={(id) => {
+                onPointerDown: () => setFocusedIndex(i),
+                onToggle: (id: string) => {
                   // Still set here for the paths that produce no pointerdown
                   // at all: a synthetic click, and assistive tech that
                   // activates the row directly.
                   setFocusedIndex(i);
                   onToggle(id);
-                }}
-                mode={mode}
-                boxartSrc={
-                  details?.get(game.id)?.hasBoxart ? gameBoxartUrl(datId, game.id) : undefined
-                }
-                ownership={ownership?.get(game.id)}
-              />
-            ))}
+                },
+                boxartSrc: details?.get(game.id)?.hasBoxart
+                  ? gameBoxartUrl(datId, game.id)
+                  : undefined,
+                ownership: ownership?.get(game.id),
+              };
+              if (mode === 'grid') return <GameTile key={game.id} {...itemProps} />;
+              return <GameRow key={game.id} {...itemProps} mode={mode} />;
+            })}
           </div>
         </div>
 

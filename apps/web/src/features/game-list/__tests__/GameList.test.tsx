@@ -210,6 +210,88 @@ describe('GameList', () => {
   });
 });
 
+describe('GameList — grid mode', () => {
+  const SEVEN = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((id) => makeGame(id, `Game ${id}`));
+
+  beforeEach(() => localStorage.setItem('flemarr.display-mode', 'grid'));
+  afterEach(() => {
+    localStorage.removeItem('flemarr.display-mode');
+    vi.restoreAllMocks();
+  });
+
+  // jsdom lays nothing out: the grid's tracks are what a browser would
+  // resolve `repeat(auto-fill, …)` to, three columns here.
+  function withThreeColumns() {
+    const real = window.getComputedStyle.bind(window);
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((element, pseudo) => {
+      const style = real(element, pseudo);
+      return new Proxy(style, {
+        get(target, property) {
+          if (property === 'gridTemplateColumns') return '160px 160px 160px';
+          const value: unknown = Reflect.get(target, property, target);
+          return typeof value === 'function' ? value.bind(target) : value;
+        },
+      });
+    });
+  }
+
+  it('shows the games as tiles and still asks for their boxarts', async () => {
+    renderList(GAMES);
+    expect(screen.getByRole('button', { name: 'Grille' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(screen.getByRole('listbox')).getAllByRole('option')).toHaveLength(3);
+    await waitFor(() =>
+      expect(fetchGameDetailsMock).toHaveBeenCalledWith('dat-1', ['a', 'b', 'c']),
+    );
+  });
+
+  it('toggles a game when its tile is clicked', async () => {
+    const onToggle = vi.fn();
+    renderList(GAMES, onToggle);
+    await userEvent.click(screen.getByText('Beta'));
+    expect(onToggle).toHaveBeenCalledWith('b');
+  });
+
+  it('moves the keyboard focus by a tile left and right, by a row up and down', async () => {
+    withThreeColumns();
+    const onToggle = vi.fn();
+    renderList(SEVEN, onToggle);
+    await userEvent.click(screen.getByRole('listbox'));
+
+    await userEvent.keyboard('{ArrowRight}');
+    await userEvent.keyboard(' ');
+    expect(onToggle).toHaveBeenLastCalledWith('b');
+
+    await userEvent.keyboard('{ArrowDown}');
+    await userEvent.keyboard(' ');
+    expect(onToggle).toHaveBeenLastCalledWith('e');
+
+    // Nothing below e in the short last row (g alone): the last game.
+    await userEvent.keyboard('{ArrowDown}');
+    await userEvent.keyboard(' ');
+    expect(onToggle).toHaveBeenLastCalledWith('g');
+
+    await userEvent.keyboard('{ArrowUp}');
+    await userEvent.keyboard(' ');
+    expect(onToggle).toHaveBeenLastCalledWith('d');
+  });
+});
+
+describe('GameList — MobyGames', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('opens the MobyGames search of the focused game on Enter', async () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    renderList([makeGame('z', 'Legend of Zelda, The (USA)')]);
+    await userEvent.click(screen.getByRole('listbox'));
+    await userEvent.keyboard('{Enter}');
+    expect(open).toHaveBeenCalledWith(
+      'https://www.mobygames.com/search/?q=The%20Legend%20of%20Zelda',
+      '_blank',
+      'noopener,noreferrer',
+    );
+  });
+});
+
 describe('GameList — ownership tags', () => {
   function renderWithOwnership(ownership?: Map<string, Ownership>) {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

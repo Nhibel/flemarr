@@ -27,6 +27,14 @@ describe('useDisplayMode', () => {
     expect(result.current[0]).toBe('compact');
   });
 
+  it('persists and restores the grid mode', () => {
+    const { result, unmount } = renderHook(() => useDisplayMode());
+    act(() => result.current[1]('grid'));
+    expect(localStorage.getItem(KEY)).toBe('grid');
+    unmount();
+    expect(renderHook(() => useDisplayMode()).result.current[0]).toBe('grid');
+  });
+
   it('falls back to normal for a stale "detailed" value (retired mode)', () => {
     localStorage.setItem(KEY, 'detailed');
     const { result } = renderHook(() => useDisplayMode());

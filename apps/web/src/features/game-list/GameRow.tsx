@@ -1,6 +1,6 @@
 import { css } from '@/styled-system/css';
 import type { Game } from '@shared/dat.js';
-import type { DisplayMode } from './use-display-mode.js';
+import type { RowMode } from './use-display-mode.js';
 import { StatusTag } from '@/components/StatusTag.js';
 import type { Ownership } from '@/lib/missing-games.js';
 import { formatSize } from '@/lib/format.js';
@@ -27,7 +27,7 @@ interface Props {
    * nothing rather than implying the game is missing.
    */
   ownership?: Ownership;
-  mode?: DisplayMode;
+  mode?: RowMode;
   style?: React.CSSProperties;
 }
 
