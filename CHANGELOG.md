@@ -2,6 +2,10 @@
 
 Every version published as a Docker image (`ghcr.io/nhibel/flemarr`). Upgrading keeps your data; see [docs/backup-and-upgrade.md](./docs/backup-and-upgrade.md).
 
+## Unreleased
+
+- Changing the number of games per page no longer reloads the boxarts already shown; "Tout" shows them too (it showed none).
+
 ## 0.1.8 — 2026-11-29
 
 - **Grid view.** A third display mode, "Grille", beside Compact and Normal: the games as tiles with large boxart. ← → move between games, ↑ ↓ between rows.
