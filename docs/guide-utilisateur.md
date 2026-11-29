@@ -83,7 +83,9 @@ Après un scan, chaque ligne de la liste porte son état : **sur ton disque**, *
 Pour chaque jeu sélectionné qu'on ne possède pas encore, l'appli va chercher une source sur archive.org (un site d'archivage public) et propose de le télécharger. Où le fichier atterrit découle de la réponse donnée à l'installation (« où arrivent les jeux téléchargés ? »), pas d'un choix à refaire à chaque téléchargement :
 
 - **Dans un dossier du serveur** : le fichier est rangé directement dans le dossier de la console, renommé au nom officiel, prêt à l'emploi.
-- **Dans les téléchargements du navigateur** : le fichier est validé par le serveur puis envoyé comme un téléchargement classique de navigateur, à ranger où l'on veut soi-même.
+- **Dans les téléchargements du navigateur** : le fichier est validé par le serveur puis envoyé comme un téléchargement classique de navigateur, à ranger où l'on veut soi-même. À côté du bouton « Télécharger », un choix :
+  - **Un seul .zip** (par défaut) : rien n'arrive pendant le lot, puis tous les fichiers arrivent ensemble, à la fin, dans une seule archive sans compression à décompresser. Une seule fenêtre de confirmation, même pour cinquante jeux. Un lot d'un seul fichier arrive tel quel. Le serveur garde les fichiers jusqu'à l'envoi : il lui faut la place du lot entier. Si l'archive n'est pas partie (onglet fermé, téléchargement refusé), un bouton sur le lot la renvoie, pendant au moins 30 minutes.
+  - **Par jeu** : chaque fichier arrive dès qu'il est prêt, chacun avec sa propre fenêtre si le navigateur demande où enregistrer.
 
 Dans les deux cas la vérification d'intégrité (CRC32) se fait côté serveur **avant** que le fichier soit remis, donc un téléchargement corrompu n'arrive jamais jusqu'au bout.
 

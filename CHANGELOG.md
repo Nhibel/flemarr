@@ -2,6 +2,11 @@
 
 Every version published as a Docker image (`ghcr.io/nhibel/flemarr`). Upgrading keeps your data; see [docs/backup-and-upgrade.md](./docs/backup-and-upgrade.md).
 
+## Unreleased
+
+- **Browser downloads as one .zip.** Beside the download button: "Un seul .zip" (the default) saves the whole lot as one archive when it ends — one save prompt instead of one per file — or "Par jeu", file by file as before. The server keeps the lot until the archive is sent: it needs the room for all of it.
+- On a wide, short screen (Steam Deck, 1366×768 laptop), the console's header, folder, tabs, filters and selection move to a sidebar: the game list gets the full height.
+
 ## 0.1.6 — 2026-11-28
 
 - The settings show the running version at the bottom.
