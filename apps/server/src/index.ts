@@ -5,6 +5,8 @@ import { serveWeb } from '@/lib/serve-web.js';
 import { logger } from '@/lib/logger.js';
 import { warnIfNotWritable } from '@/lib/startup-checks.js';
 import { libraryRoot } from '@/lib/library-root.js';
+import { BROWSER_STAGING_DIR } from '@/services/downloader/job-store.js';
+import { clearBrowserStaging } from '@/services/downloader/staging-cleanup.js';
 
 const PORT = Number(process.env['PORT'] ?? 3000);
 
@@ -33,6 +35,8 @@ logger.info(
   'Flemarr starting',
 );
 if (romsRoot !== null) warnIfNotWritable(romsRoot);
+// Awaited before listening: a lot started on this process is never in there.
+await clearBrowserStaging(BROWSER_STAGING_DIR);
 
 const server = serve({ fetch: app.fetch, port: PORT }, (info) => {
   logger.info({ port: info.port }, 'Flemarr ready');
