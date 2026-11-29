@@ -12,6 +12,7 @@ import type { JobState, JobStatus } from './job-state.js';
 import type { RetryMode } from './retry.js';
 import { computeEta, formatEta } from './transfer-rate.js';
 import { useTransferRates } from './use-transfer-rates.js';
+import { LostJobNotice } from './LostJobNotice.js';
 import { ZipDeliveryBar } from './ZipDeliveryBar.js';
 
 // Whole static classes rather than a colour picked at runtime: Panda
@@ -21,15 +22,24 @@ const STATUS_COLOR_CLASS: Record<JobStatus, string> = {
   done: css({ color: 'status.success.text' }),
   cancelled: css({ color: 'fg.subtle' }),
   error: css({ color: 'status.danger.text' }),
+  lost: css({ color: 'status.danger.text' }),
 };
+
+/** For a lost job: how many games a relaunch would download, and the action. */
+export interface Relaunch {
+  count: number;
+  relaunching: boolean;
+  onRelaunch: () => void;
+}
 
 interface Props {
   state: JobState;
   onRetry: (gameId: string, mode: RetryMode) => void;
+  relaunch?: Relaunch;
 }
 
 /** One download job: where it goes, how far it is, and one row per game. */
-export function JobCard({ state, onRetry }: Props) {
+export function JobCard({ state, onRetry, relaunch }: Props) {
   const romsRoot = useRomsRoot();
   const [cancelling, setCancelling] = useState(false);
   const [cancelError, setCancelError] = useState<string | null>(null);
@@ -127,6 +137,15 @@ export function JobCard({ state, onRetry }: Props) {
           {eta !== undefined && ` — ${formatEta(eta)}`}
         </p>
         <ZipDeliveryBar state={state} />
+        {state.status === 'lost' && (
+          <LostJobNotice
+            target={state.target}
+            isZip={state.delivery === 'zip'}
+            relaunchCount={relaunch?.count ?? 0}
+            relaunching={relaunch?.relaunching ?? false}
+            onRelaunch={() => relaunch?.onRelaunch()}
+          />
+        )}
 
         {/* One row per game. The conversion step used to be a separate list
             below, which split a single game across two places on screen. */}

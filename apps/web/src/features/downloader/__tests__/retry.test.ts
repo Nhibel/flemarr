@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { buildRetryRequest, itemsOfGame } from '../retry.js';
-import type { QueuedDownload } from '../job-state.js';
+import { buildRetryRequest, itemsOfGame, itemsToRelaunch } from '../retry.js';
+import { initJobState } from '../job-state.js';
+import type { JobState, QueuedDownload } from '../job-state.js';
 
 const SOURCE = { url: 'https://example.invalid/a.zip', extractFromZip: false };
 
@@ -46,5 +47,31 @@ describe('buildRetryRequest', () => {
       target: 'browser',
       delivery: 'files',
     });
+  });
+});
+
+describe('itemsToRelaunch', () => {
+  function lostWithFirstGameDone(job: QueuedDownload): JobState {
+    const state = initJobState(job);
+    return {
+      ...state,
+      status: 'lost',
+      items: state.items.map((item) =>
+        item.gameId === 'g1' ? { ...item, status: 'done', progress: 100 } : item,
+      ),
+    };
+  }
+
+  it('leaves out the games that already reached the library', () => {
+    const job = queued('server');
+    expect(itemsToRelaunch(job, lostWithFirstGameDone(job)).map((item) => item.gameId)).toEqual([
+      'g2',
+    ]);
+  });
+
+  // Nothing reached the browser: the .zip is made at the end only.
+  it('downloads the whole lot again for a .zip delivery', () => {
+    const job: QueuedDownload = { ...queued('browser'), delivery: 'zip' };
+    expect(itemsToRelaunch(job, lostWithFirstGameDone(job))).toEqual(job.items);
   });
 });

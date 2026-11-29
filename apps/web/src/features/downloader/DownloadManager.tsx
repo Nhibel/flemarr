@@ -4,8 +4,8 @@ import { Button } from '@/components/Button.js';
 import { resolveGames, startDownload } from '@/lib/api.js';
 import { buildDownloadItems } from '@/features/archive/build-items.js';
 import { JobCard } from './JobCard.js';
-import type { QueuedDownload } from './job-state.js';
-import { buildRetryRequest, itemsOfGame } from './retry.js';
+import type { JobState, QueuedDownload } from './job-state.js';
+import { buildRetryRequest, itemsOfGame, itemsToRelaunch } from './retry.js';
 import type { RetryMode } from './retry.js';
 import { useDownloadJobs } from './use-download-jobs.js';
 
@@ -41,6 +41,7 @@ export function DownloadManager({
   onQueueRetry,
 }: Props) {
   const [retryError, setRetryError] = useState<string | null>(null);
+  const [relaunchingJobId, setRelaunchingJobId] = useState<string | null>(null);
   const { jobStates, completedJobIds, forgetJobs } = useDownloadJobs({
     jobs,
     onGamesDownloaded,
@@ -88,6 +89,34 @@ export function DownloadManager({
     }
   };
 
+  /** Starts again, as one new job, what a server restart cut short. */
+  const handleRelaunch = async (queued: QueuedDownload, items: QueuedDownload['items']) => {
+    setRetryError(null);
+    setRelaunchingJobId(queued.jobId);
+    try {
+      const request = buildRetryRequest(queued, items);
+      const jobId = await startDownload(request);
+      onQueueRetry?.({ ...request, jobId, destinationDir: queued.destinationDir });
+      // The lost card has nothing left to show once its games run again.
+      onClearCompleted?.([queued.jobId]);
+      forgetJobs([queued.jobId]);
+    } catch (err) {
+      setRetryError(err instanceof Error ? err.message : 'La relance a échoué');
+    } finally {
+      setRelaunchingJobId(null);
+    }
+  };
+
+  const relaunchOf = (queued: QueuedDownload, state: JobState) => {
+    if (state.status !== 'lost') return undefined;
+    const items = itemsToRelaunch(queued, state);
+    return {
+      count: new Set(items.map((item) => item.gameId)).size,
+      relaunching: relaunchingJobId === queued.jobId,
+      onRelaunch: () => void handleRelaunch(queued, items),
+    };
+  };
+
   const handleClearCompleted = (): void => {
     if (completedJobIds.length === 0) return;
     onClearCompleted?.(completedJobIds);
@@ -119,6 +148,7 @@ export function DownloadManager({
             key={queued.jobId}
             state={state}
             onRetry={(gameId, mode) => void handleRetry(queued, gameId, mode)}
+            relaunch={relaunchOf(queued, state)}
           />
         );
       })}

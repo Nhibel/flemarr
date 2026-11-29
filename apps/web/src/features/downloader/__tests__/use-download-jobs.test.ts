@@ -16,6 +16,7 @@ class FakeEventSource {
   onmessage: ((e: { data: string }) => void) | null = null;
   onerror: (() => void) | null = null;
   close = vi.fn();
+  addEventListener = vi.fn();
 }
 
 function browserJob(over: Partial<QueuedDownload> = {}): QueuedDownload {
@@ -148,5 +149,24 @@ describe('useDownloadJobs — one .zip for the lot', () => {
     expect(result.current.jobStates.get('j1')?.readyFiles).toEqual([
       { url: '/api/x/a.bin', name: 'a.bin' },
     ]);
+  });
+});
+
+describe('useDownloadJobs — a server restart', () => {
+  it('keeps what the card showed when the server no longer knows the job', () => {
+    vi.useFakeTimers();
+    try {
+      const { result } = renderHook(() => useDownloadJobs({ jobs: [browserJob()] }));
+      emit(fileReady('a.bin'));
+      act(() => stream.onerror!());
+      act(() => void vi.advanceTimersByTime(1000));
+      emit({ type: 'error', code: 'job-not-found', message: 'Job j1 not found' });
+
+      const job = result.current.jobStates.get('j1');
+      expect(job?.status).toBe('lost');
+      expect(job?.items.map((item) => item.status)).toEqual(['done', 'queued']);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

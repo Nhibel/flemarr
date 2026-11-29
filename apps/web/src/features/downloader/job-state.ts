@@ -50,7 +50,8 @@ export interface GameConversionState {
   reason?: string;
 }
 
-export type JobStatus = 'running' | 'done' | 'cancelled' | 'error';
+/** 'lost': the server no longer knows the job — it restarted, and jobs live in memory only. */
+export type JobStatus = 'running' | 'done' | 'cancelled' | 'error' | 'lost';
 
 export interface JobState {
   jobId: string;
@@ -91,6 +92,11 @@ export function initJobState(queued: QueuedDownload): JobState {
 
 function markDone(item: ItemState): ItemState {
   return { ...item, status: 'done', progress: 100 };
+}
+
+/** The server answered that it does not know this job (it restarted since). */
+export function isJobNotFound(event: DownloadEvent): boolean {
+  return event.type === 'error' && event.code === 'job-not-found';
 }
 
 /** True once the server will send nothing more for this job. */
@@ -153,7 +159,7 @@ export function applyDownloadEvent(job: JobState, event: DownloadEvent): JobStat
     case 'cancelled':
       return { ...job, status: 'cancelled' };
     case 'error':
-      return { ...job, status: 'error' };
+      return { ...job, status: event.code === 'job-not-found' ? 'lost' : 'error' };
   }
 }
 

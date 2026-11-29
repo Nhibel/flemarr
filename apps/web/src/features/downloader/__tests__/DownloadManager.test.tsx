@@ -28,6 +28,7 @@ class FakeEventSource {
   onmessage: ((e: { data: string }) => void) | null = null;
   onerror: (() => void) | null = null;
   close = vi.fn();
+  addEventListener = vi.fn();
 }
 
 function makeJob(jobId: string, gameId: string, romName: string): QueuedDownload {

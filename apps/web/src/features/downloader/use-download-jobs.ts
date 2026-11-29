@@ -7,7 +7,7 @@ import { triggerBrowserSave } from '@/lib/browser-save.js';
 import { fullyDownloadedGameIds } from './completed-games.js';
 import { zipDeliverySave } from './zip-save.js';
 import type { ReadyFile } from './zip-save.js';
-import { applyDownloadEvent, initJobState, isFinalEvent } from './job-state.js';
+import { applyDownloadEvent, initJobState, isFinalEvent, isJobNotFound } from './job-state.js';
 import type { JobState, QueuedDownload } from './job-state.js';
 
 interface Options {
@@ -63,12 +63,18 @@ export function useDownloadJobs({ jobs, onGamesDownloaded, onAllDone }: Options)
       let handled = queued.handledEvents ?? 0;
       // Rebuilt on a replay along with everything else.
       let readyFiles: ReadyFile[] = [];
+      // Set by a reconnection; the reset waits for the first replayed event,
+      // since a server that restarted answers "job not found" instead, and
+      // the card must keep what it showed rather than fall back to "queued".
+      let isResetPending = false;
       const isZip = queued.target === 'browser' && queued.delivery === 'zip';
 
       const handleMessage = (data: string) => {
         const parsed = downloadEventSchema.safeParse(JSON.parse(data) as unknown);
         if (!parsed.success) return;
         const event = parsed.data;
+        if (isResetPending && !isJobNotFound(event)) restartJob(queued);
+        isResetPending = false;
         received++;
         const isReplayed = received <= handled;
         if (event.type === 'file-ready') {
@@ -95,7 +101,7 @@ export function useDownloadJobs({ jobs, onGamesDownloaded, onAllDone }: Options)
           handled = Math.max(handled, received);
           received = 0;
           readyFiles = [];
-          restartJob(queued);
+          isResetPending = true;
         },
         // The job may still run server-side, but we can't observe it anymore;
         // report an error instead of pretending it finished.

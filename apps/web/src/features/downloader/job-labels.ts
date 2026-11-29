@@ -21,6 +21,8 @@ export function statusLabel(status: JobStatus, summary: JobSummary): string {
       return 'Annulé';
     case 'error':
       return 'Erreur';
+    case 'lost':
+      return 'Lot perdu — le serveur a redémarré';
   }
 }
 

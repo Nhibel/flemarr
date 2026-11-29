@@ -13,6 +13,7 @@ function fakeEventSource() {
   const source = {
     onmessage: null as ((message: { data: string }) => void) | null,
     close: vi.fn(),
+    addEventListener: vi.fn(),
   };
   const send = (event: ScanEvent) => act(() => source.onmessage?.({ data: JSON.stringify(event) }));
   return { source, send };

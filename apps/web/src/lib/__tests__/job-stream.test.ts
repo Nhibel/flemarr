@@ -1,10 +1,17 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { openJobStream } from '../job-stream.js';
+import { SILENCE_LIMIT_MS, openJobStream } from '../job-stream.js';
 
 class FakeEventSource {
   onmessage: ((message: { data: string }) => void) | null = null;
   onerror: (() => void) | null = null;
   close = vi.fn();
+  private listeners = new Map<string, () => void>();
+  addEventListener(type: string, listener: () => void) {
+    this.listeners.set(type, listener);
+  }
+  dispatch(type: string) {
+    this.listeners.get(type)?.();
+  }
 }
 
 let sources: FakeEventSource[];
@@ -77,6 +84,36 @@ describe('openJobStream', () => {
     latest().onerror!();
     stream.close();
     vi.advanceTimersByTime(60_000);
+    expect(sources).toHaveLength(1);
+  });
+
+  // The Vite dev proxy keeps the connection open when the server behind it
+  // restarts: no error, no message, ever.
+  it('reopens a stream that went silent, pings included', () => {
+    const { onReplay } = openStream();
+    latest().onmessage!({ data: 'a' });
+    vi.advanceTimersByTime(SILENCE_LIMIT_MS);
+    expect(latest().close).toHaveBeenCalled();
+    vi.advanceTimersByTime(1000);
+    expect(sources).toHaveLength(2);
+    latest().onmessage!({ data: 'a' });
+    expect(onReplay).toHaveBeenCalledOnce();
+  });
+
+  it('counts a ping as a sign of life', () => {
+    openStream();
+    for (let ping = 0; ping < 5; ping++) {
+      vi.advanceTimersByTime(30_000);
+      latest().dispatch('ping');
+    }
+    expect(sources).toHaveLength(1);
+    expect(latest().close).not.toHaveBeenCalled();
+  });
+
+  it('stops watching for silence once closed', () => {
+    const { stream } = openStream();
+    stream.close();
+    vi.advanceTimersByTime(SILENCE_LIMIT_MS * 3);
     expect(sources).toHaveLength(1);
   });
 });

@@ -1,5 +1,6 @@
 import type { DownloadItem, DownloadRequest } from '@shared/download.js';
-import type { QueuedDownload } from './job-state.js';
+import { fullyDownloadedGameIds } from './completed-games.js';
+import type { JobState, QueuedDownload } from './job-state.js';
 
 /**
  * 'same' retries the sources the game already had — the usual case, since
@@ -30,4 +31,16 @@ export function buildRetryRequest(queued: QueuedDownload, items: DownloadItem[])
     };
   }
   return { datId: queued.datId, items, target: 'browser', delivery: queued.delivery };
+}
+
+/**
+ * What to download again once a job was lost to a server restart. A game
+ * already in the library, or already saved by the browser, is kept; with a
+ * .zip delivery nothing reached the browser yet, so the whole lot goes again.
+ */
+export function itemsToRelaunch(queued: QueuedDownload, state: JobState): DownloadItem[] {
+  const isZip = queued.target === 'browser' && queued.delivery === 'zip';
+  if (isZip) return queued.items;
+  const finished = new Set(fullyDownloadedGameIds(state.items));
+  return queued.items.filter((item) => !finished.has(item.gameId));
 }
