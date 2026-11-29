@@ -65,15 +65,22 @@ export const LAYOUT_CLASS: Record<Layout, { main: string; aside: string; content
     }),
     // Each column scrolls on its own: a long scan result does not drag the
     // tabs out of reach.
-    aside: css({ display: 'flex', flexDirection: 'column', minH: '0', overflowY: 'auto' }),
+    // Never sideways: the column is 300px whatever its content.
+    aside: css({
+      display: 'flex',
+      flexDirection: 'column',
+      minH: '0',
+      overflowY: 'auto',
+      overflowX: 'hidden',
+    }),
     content: css({ display: 'flex', flexDirection: 'column', minH: '0', overflowY: 'auto' }),
   },
 };
 
 export const LAYOUT_VARIANTS = {
-  stack: { header: 'row', tabs: 'horizontal' },
-  side: { header: 'stacked', tabs: 'vertical' },
-} as const satisfies Record<Layout, { header: string; tabs: string }>;
+  stack: { header: 'row', tabs: 'horizontal', filterMenus: 'popover' },
+  side: { header: 'stacked', tabs: 'vertical', filterMenus: 'inline' },
+} as const satisfies Record<Layout, { header: string; tabs: string; filterMenus: string }>;
 
 /** Which of the two layouts the viewport calls for, following resizes. */
 export function useLayout(): Layout {

@@ -232,6 +232,7 @@ export function GameView({
                 onSelectAll={selectAll}
                 onClearAll={clearAll}
                 isAllSelected={isAllSelected}
+                menuPlacement={LAYOUT_VARIANTS[layout].filterMenus}
               />
             </div>
             {showUnscannedNotice && <UnscannedNotice />}

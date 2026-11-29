@@ -25,6 +25,8 @@ interface Props {
   onSelectAll: () => void;
   onClearAll: () => void;
   isAllSelected: boolean;
+  /** Where a menu opens: over the page, or in place. */
+  menuPlacement?: MenuPlacement;
 }
 
 // One trigger button shape for every control in the row, so the row reads
@@ -54,15 +56,11 @@ const triggerRaw = css.raw({
   '&::marker, &::-webkit-details-marker': { display: 'none', content: '""' },
 });
 
-// The panel each menu opens. Absolutely positioned so opening one never
+// The panel each menu opens. As a popover, absolutely positioned so opening one never
 // reflows the row — a <details> that pushed the list down every time it
 // was opened was the reason the filters used to be three permanently
 // expanded rows in the first place.
 const panelRaw = css.raw({
-  position: 'absolute',
-  zIndex: '10',
-  top: 'calc(100% + 4px)',
-  left: '0',
   minW: '44',
   display: 'flex',
   flexWrap: 'wrap',
@@ -70,8 +68,23 @@ const panelRaw = css.raw({
   p: '2',
   bg: 'bg.surface',
   borderRadius: '14px',
-  shadow: 'lg',
 });
+
+export type MenuPlacement = 'popover' | 'inline';
+
+// `inline` is for the game view's sidebar: a popover there opens past the
+// column's right edge, and the column, which scrolls, cuts it off. Opened
+// in place, a menu pushes the rest of the sidebar down instead.
+const PANEL_PLACEMENT: Record<MenuPlacement, ReturnType<typeof css.raw>> = {
+  popover: css.raw({
+    position: 'absolute',
+    zIndex: '10',
+    top: 'calc(100% + 4px)',
+    left: '0',
+    shadow: 'lg',
+  }),
+  inline: css.raw({ position: 'static', mt: '1.5' }),
+};
 
 // The "Ma sélection" / "Tout" segments: exactly one is pressed.
 const SEGMENT_STATE = {
@@ -183,7 +196,9 @@ export function GameFilters({
   onSelectAll,
   onClearAll,
   isAllSelected,
+  menuPlacement = 'popover',
 }: Props) {
+  const placement = PANEL_PLACEMENT[menuPlacement];
   const sortLabel = SORT_OPTIONS.find((o) => o.value === filterState.sortBy)?.label ?? '';
   // Native <details> is a disclosure widget, not a menu: without this,
   // opening one leaves the others open and none closes on an outside
@@ -254,7 +269,7 @@ export function GameFilters({
           <ActiveCount n={filterState.regions.length} />
           <Caret />
         </summary>
-        <div className={css(panelRaw)}>
+        <div className={css(panelRaw, placement)}>
           {REGIONS.map((r) => {
             const active = filterState.regions.includes(r);
             return (
@@ -284,7 +299,7 @@ export function GameFilters({
           <ActiveCount n={filterState.categories.length} />
           <Caret />
         </summary>
-        <div className={css(panelRaw)}>
+        <div className={css(panelRaw, placement)}>
           {CATEGORIES.map((c) => {
             const active = filterState.categories.includes(c);
             return (
@@ -311,7 +326,7 @@ export function GameFilters({
           Tri&nbsp;: {sortLabel} {filterState.sortDir === 'asc' ? '↑' : '↓'}
           <Caret />
         </summary>
-        <div className={css(panelRaw, { flexDirection: 'column', flexWrap: 'nowrap' })}>
+        <div className={css(panelRaw, placement, { flexDirection: 'column', flexWrap: 'nowrap' })}>
           {SORT_OPTIONS.map((o) => (
             <button
               key={o.value}
