@@ -132,7 +132,7 @@ describe('GET /api/dats/:id/games/:gameId/boxart', () => {
 
     fetchMock.mockImplementation((url: string, init?: RequestInit) => {
       if (init?.method === 'HEAD') return Promise.resolve(new Response(null, { status: 200 }));
-      expect(url).toContain('thumbnails.libretro.com');
+      expect(url).toContain('raw.githubusercontent.com');
       return Promise.resolve(
         new Response('PNGDATA', { status: 200, headers: { 'content-type': 'image/png' } }),
       );
@@ -147,21 +147,22 @@ describe('GET /api/dats/:id/games/:gameId/boxart', () => {
     const res = await app.request(`/api/dats/${datId}/games/${gameIds[0]}/boxart`);
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toBe('image/png');
-    expect(res.headers.get('x-boxart-source')).toContain('thumbnails.libretro.com');
+    expect(res.headers.get('x-boxart-source')).toContain('raw.githubusercontent.com');
     expect(await res.text()).toBe('PNGDATA');
   });
 
-  it('serves the mirror copy while the provider fails', async () => {
+  it('serves the provider copy while the mirror fails', async () => {
     const app = makeApp();
     const { datId, gameIds } = await uploadDat(app, 'Nintendo - Game Boy Color (Retool)');
 
+    // The mirror lacks this one; the provider has it again.
     fetchMock.mockImplementation((url: string, init?: RequestInit) => {
-      if (init?.method === 'HEAD') return Promise.resolve(new Response(null, { status: 200 }));
-      if (url.includes('thumbnails.libretro.com')) {
+      if (url.includes('raw.githubusercontent.com')) {
         return Promise.resolve(new Response(null, { status: 404 }));
       }
+      if (init?.method === 'HEAD') return Promise.resolve(new Response(null, { status: 200 }));
       return Promise.resolve(
-        new Response('MIRRORPNG', { status: 200, headers: { 'content-type': 'image/png' } }),
+        new Response('PROVIDERPNG', { status: 200, headers: { 'content-type': 'image/png' } }),
       );
     });
 
@@ -173,8 +174,8 @@ describe('GET /api/dats/:id/games/:gameId/boxart', () => {
 
     const res = await app.request(`/api/dats/${datId}/games/${gameIds[0]}/boxart`);
     expect(res.status).toBe(200);
-    expect(res.headers.get('x-boxart-source')).toContain('raw.githubusercontent.com');
-    expect(await res.text()).toBe('MIRRORPNG');
+    expect(res.headers.get('x-boxart-source')).toContain('thumbnails.libretro.com');
+    expect(await res.text()).toBe('PROVIDERPNG');
   });
 
   it('404s when no boxart is cached for the game', async () => {

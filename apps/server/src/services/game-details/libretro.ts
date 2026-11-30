@@ -45,7 +45,8 @@ export function boxartUrl(datSystem: string, gameName: string): string {
 
 // The same thumbnails, one GitHub repository per system directory (spaces
 // become '_'). thumbnails.libretro.com went empty on 2026-11-21 while these
-// kept serving, so every lookup falls back to them.
+// kept serving (still empty on 2026-11-30, no word from libretro), so they
+// are asked first: asking the provider first cost every image a 404.
 const MIRROR_BASE_URL = 'https://raw.githubusercontent.com/libretro-thumbnails';
 
 /** The GitHub copy of a thumbnails.libretro.com URL; null for any other URL. */
@@ -131,16 +132,23 @@ export async function probeBoxart(url: string): Promise<string | null> {
 }
 
 /**
- * Where the thumbnail is found: the provider, else its mirror, symlinks
+ * Where to look for the thumbnail at `url`, in order: its GitHub mirror,
+ * then the provider in case it serves again. Just `url` for another host.
+ */
+function candidatesOf(url: string): string[] {
+  const mirror = mirrorOf(url);
+  return mirror === null ? [url] : [mirror, url];
+}
+
+/**
+ * Where the thumbnail is found: the mirror, else the provider, symlinks
  * resolved. Null when neither has it. Throws only when a probe failed on
  * the network and no probe found it, so an outage is never cached as "no
  * boxart".
  */
 export async function findBoxart(url: string): Promise<string | null> {
-  const mirror = mirrorOf(url);
-  const candidates = mirror === null ? [url] : [url, mirror];
   let networkError: unknown = null;
-  for (const candidate of candidates) {
+  for (const candidate of candidatesOf(url)) {
     try {
       const found = await probeBoxart(candidate);
       if (found !== null) return found;
@@ -159,18 +167,21 @@ export interface BoxartImage {
 }
 
 /**
- * The thumbnail image, from its mirror when the provider fails, symlinks
+ * The thumbnail image, from the mirror, else the provider, symlinks
  * followed: a URL cached before links were resolved still serves the
- * image. Null when neither serves an image.
+ * image. Null when neither serves an image; throws when one failed on the
+ * network and the other had nothing.
  */
 export async function fetchBoxart(url: string): Promise<BoxartImage | null> {
-  const mirror = mirrorOf(url);
-  if (mirror === null) return fetchImage(url);
-  try {
-    const image = await fetchImage(url);
-    if (image !== null) return image;
-  } catch {
-    // The provider is down: the mirror answers instead.
+  let networkError: unknown = null;
+  for (const candidate of candidatesOf(url)) {
+    try {
+      const image = await fetchImage(candidate);
+      if (image !== null) return image;
+    } catch (err) {
+      networkError = err;
+    }
   }
-  return fetchImage(mirror);
+  if (networkError !== null) throw networkError;
+  return null;
 }

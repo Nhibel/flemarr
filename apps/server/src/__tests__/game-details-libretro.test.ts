@@ -95,20 +95,22 @@ describe('findBoxart / fetchBoxart', () => {
     return fetchMock;
   }
 
-  it('keeps the provider URL when the provider has it', async () => {
+  // The provider has served nothing since 2026-11-21: asking it first
+  // cost every image a 404.
+  it('asks the mirror first', async () => {
     const fetchMock = stubFetch(() => 200);
-    expect(await findBoxart(SMW)).toBe(SMW);
+    expect(await findBoxart(SMW)).toBe(SMW_MIRROR);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it('falls back to the mirror when the provider misses', async () => {
-    stubFetch((url) => (url === SMW ? 404 : 200));
-    expect(await findBoxart(SMW)).toBe(SMW_MIRROR);
+  it('falls back to the provider when the mirror misses', async () => {
+    stubFetch((url) => (url === SMW_MIRROR ? 404 : 200));
+    expect(await findBoxart(SMW)).toBe(SMW);
   });
 
-  it('falls back to the mirror when the provider is unreachable', async () => {
-    stubFetch((url) => (url === SMW ? new Error('ECONNRESET') : 200));
-    expect(await findBoxart(SMW)).toBe(SMW_MIRROR);
+  it('falls back to the provider when the mirror is unreachable', async () => {
+    stubFetch((url) => (url === SMW_MIRROR ? new Error('ECONNRESET') : 200));
+    expect(await findBoxart(SMW)).toBe(SMW);
   });
 
   it('reports a miss only when both answered', async () => {
@@ -122,11 +124,11 @@ describe('findBoxart / fetchBoxart', () => {
     await expect(findBoxart(SMW)).rejects.toThrow('ECONNRESET');
   });
 
-  it('fetches the bytes from the mirror when the provider fails', async () => {
-    stubFetch((url) => (url === SMW ? 404 : 200));
+  it('fetches the bytes from the provider when the mirror fails', async () => {
+    stubFetch((url) => (url === SMW_MIRROR ? 404 : 200));
     const image = await fetchBoxart(SMW);
-    expect(image?.url).toBe(SMW_MIRROR);
-    expect(await image?.response.text()).toBe(SMW_MIRROR);
+    expect(image?.url).toBe(SMW);
+    expect(await image?.response.text()).toBe(SMW);
   });
 });
 
