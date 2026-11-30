@@ -41,12 +41,13 @@ describe('useBoxartIndex', () => {
     expect(result.current.hasBoxart?.get('bx')).toBe(false);
   });
 
-  it('asks in batches the server accepts', async () => {
+  // Small batches, so the first boxarts show before the whole page is probed.
+  it('asks in batches of 25', async () => {
     answerEveryId();
-    const { result } = renderHook(() => useBoxartIndex('dat-1', ids(250), true), { wrapper });
-    await waitFor(() => expect(result.current.hasBoxart?.size).toBe(250));
+    const { result } = renderHook(() => useBoxartIndex('dat-1', ids(60), true), { wrapper });
+    await waitFor(() => expect(result.current.hasBoxart?.size).toBe(60));
     const sizes = fetchMock.mock.calls.map(([, gameIds]) => gameIds.length);
-    expect(sizes.sort((a, b) => b - a)).toEqual([100, 100, 50]);
+    expect(sizes.sort((a, b) => b - a)).toEqual([25, 25, 10]);
   });
 
   it('asks only about the games it does not know yet', async () => {
@@ -60,8 +61,8 @@ describe('useBoxartIndex', () => {
     // The same games and 50 more, as when the page grows from 50 to 100.
     rerender({ gameIds: ids(100) });
     await waitFor(() => expect(result.current.hasBoxart?.size).toBe(100));
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(fetchMock.mock.calls[1]?.[1]).toEqual(ids(100).slice(50));
+    const asked = fetchMock.mock.calls.slice(2).flatMap(([, gameIds]) => gameIds);
+    expect(asked.sort()).toEqual(ids(100).slice(50).sort());
   });
 
   it('asks nothing again for games already known', async () => {
@@ -71,8 +72,9 @@ describe('useBoxartIndex', () => {
       { wrapper, initialProps: { gameIds: ids(100) } },
     );
     await waitFor(() => expect(result.current.hasBoxart?.size).toBe(100));
+    const callsBefore = fetchMock.mock.calls.length;
     rerender({ gameIds: ids(20) });
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(callsBefore);
   });
 
   it('keeps the answers of the batches that came back when another failed', async () => {
@@ -82,7 +84,8 @@ describe('useBoxartIndex', () => {
     });
     const { result } = renderHook(() => useBoxartIndex('dat-1', ids(150), true), { wrapper });
     await waitFor(() => expect(result.current.hasFailed).toBe(true));
-    expect(result.current.hasBoxart?.size).toBe(100);
+    // Only the batch holding g100 (g100–g124) is missing.
+    expect(result.current.hasBoxart?.size).toBe(125);
   });
 
   it('asks nothing while disabled', async () => {

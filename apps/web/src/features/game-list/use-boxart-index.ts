@@ -9,6 +9,11 @@ import { runLimited, toBatches } from './run-in-batches.js';
 // Two requests at a time: the server probes the thumbnail host for games it
 // has never seen, a few at a time per request, and should stay polite.
 const CONCURRENT_REQUESTS = 2;
+// Smaller than the server's MAX_GAME_DETAILS_IDS: a request answers only
+// once every game in it is probed, so on a system never shown, batches of
+// 100 kept the page without a single boxart for seconds. Games already
+// known cost nothing either way.
+const BATCH_SIZE = 25;
 
 /**
  * Which games of a DAT have a boxart, as far as this tab has asked. One
@@ -76,7 +81,7 @@ export function useBoxartIndex(
     const key = queryKeys.gameDetails(datId);
     const session = index.session;
     void runLimited(
-      toBatches(unknown, MAX_GAME_DETAILS_IDS),
+      toBatches(unknown, Math.min(BATCH_SIZE, MAX_GAME_DETAILS_IDS)),
       CONCURRENT_REQUESTS,
       async (batch) => {
         const response = await fetchGameDetails(datId, batch);
