@@ -193,7 +193,6 @@ export function AddSourceForm({
               py: '1.5',
               fontSize: 'sm',
               borderRadius: 'md',
-              bg: 'bg.surface',
               outline: 'none',
               _focusVisible: {
                 _nightdrive: {
@@ -319,7 +318,6 @@ export function AddSourceForm({
                     py: '1.5',
                     fontSize: 'sm',
                     borderRadius: 'md',
-                    bg: 'bg.surface',
                     outline: 'none',
                     fontFamily: 'mono',
                     _focusVisible: {
@@ -340,7 +338,6 @@ export function AddSourceForm({
                     py: '1.5',
                     fontSize: 'sm',
                     borderRadius: 'md',
-                    bg: 'bg.surface',
                     cursor: 'pointer',
                   })}
                 >
@@ -359,7 +356,6 @@ export function AddSourceForm({
                   py: '1.5',
                   fontSize: 'sm',
                   borderRadius: 'md',
-                  bg: 'bg.surface',
                   outline: 'none',
                   _focusVisible: {
                     _nightdrive: {

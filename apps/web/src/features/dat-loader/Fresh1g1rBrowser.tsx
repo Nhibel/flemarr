@@ -140,7 +140,6 @@ export function Fresh1g1rBrowser({ onSuccess }: Props) {
           fontSize: 'sm',
           borderRadius: 'lg',
           outline: 'none',
-          bg: 'bg.surface',
           _focusVisible: {
             ring: '2px',
             ringColor: 'accent.subtleBorder',

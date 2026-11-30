@@ -205,7 +205,6 @@ export function PathInput({ value, onChange, placeholder, inputClassName, onKeyD
                     py: '1',
                     fontSize: 'sm',
                     borderRadius: 'sm',
-                    bg: 'bg.surface',
                     outline: 'none',
                   })}
                 />
