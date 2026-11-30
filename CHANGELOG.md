@@ -2,6 +2,11 @@
 
 Every version published as a Docker image (`ghcr.io/nhibel/flemarr`). Upgrading keeps your data; see [docs/backup-and-upgrade.md](./docs/backup-and-upgrade.md).
 
+## 0.1.11 — 2026-11-30
+
+- Boxarts load about twice as fast: they are fetched from libretro-thumbnails' GitHub copy first, instead of first asking thumbnails.libretro.com, empty since 2026-11-21, for a 404 each.
+- On a system shown for the first time, the first boxarts appear after 25 games are checked instead of 100.
+
 ## 0.1.10 — 2026-11-30
 
 - Boxarts of revisions sharing their cover with another release ("Donkey Kong Country (USA) (Rev 2)", about 7% of SNES games) showed as a broken image: the GitHub copy of libretro-thumbnails serves them as git symlinks, which are now followed. Boxarts already cached repair themselves, no rescan needed.
