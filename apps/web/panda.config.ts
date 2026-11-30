@@ -117,6 +117,20 @@ export default defineConfig({
       cursor: 'pointer',
       borderRadius: '5px',
     },
+    // Scrollbars in the theme's colours instead of the browser's grey: a
+    // faint thumb on no track, so the panel's own tone shows through. The
+    // standard properties only (Chrome/Edge 121+, Firefox): no rounded
+    // thumb or hover colour, which only the WebKit-only ::-webkit-scrollbar
+    // pseudo-elements allow. Safari ignores them and keeps its own.
+    //
+    // scrollbar-color is inherited, so the root carries it for every
+    // scrolling element; scrollbar-width is not, hence the universal rule.
+    ':root': {
+      scrollbarColor: 'token(colors.fg.faint) transparent',
+    },
+    '*': {
+      scrollbarWidth: 'thin',
+    },
   },
   theme: {
     extend: {
