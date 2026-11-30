@@ -147,6 +147,7 @@ describe('GET /api/dats/:id/games/:gameId/boxart', () => {
     const res = await app.request(`/api/dats/${datId}/games/${gameIds[0]}/boxart`);
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toBe('image/png');
+    expect(res.headers.get('x-boxart-source')).toContain('thumbnails.libretro.com');
     expect(await res.text()).toBe('PNGDATA');
   });
 
@@ -172,6 +173,7 @@ describe('GET /api/dats/:id/games/:gameId/boxart', () => {
 
     const res = await app.request(`/api/dats/${datId}/games/${gameIds[0]}/boxart`);
     expect(res.status).toBe(200);
+    expect(res.headers.get('x-boxart-source')).toContain('raw.githubusercontent.com');
     expect(await res.text()).toBe('MIRRORPNG');
   });
 

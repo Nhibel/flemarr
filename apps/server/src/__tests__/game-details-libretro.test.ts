@@ -124,8 +124,9 @@ describe('findBoxart / fetchBoxart', () => {
 
   it('fetches the bytes from the mirror when the provider fails', async () => {
     stubFetch((url) => (url === SMW ? 404 : 200));
-    const response = await fetchBoxart(SMW);
-    expect(await response?.text()).toBe(SMW_MIRROR);
+    const image = await fetchBoxart(SMW);
+    expect(image?.url).toBe(SMW_MIRROR);
+    expect(await image?.response.text()).toBe(SMW_MIRROR);
   });
 });
 
@@ -178,9 +179,10 @@ describe('symlinks on the mirror', () => {
 
   it('serves the image behind a symlink cached before links were followed', async () => {
     stubRaw({ [DKC_REV2]: 'Donkey Kong Country (USA).png' }, [DKC]);
-    const response = await fetchBoxart(DKC_REV2);
-    expect(response?.headers.get('content-type')).toBe('image/png');
-    expect(await response?.text()).toBe('PNG');
+    const image = await fetchBoxart(DKC_REV2);
+    expect(image?.url).toBe(DKC);
+    expect(image?.response.headers.get('content-type')).toBe('image/png');
+    expect(await image?.response.text()).toBe('PNG');
   });
 
   it('reports a miss when a symlink points to a missing file', async () => {

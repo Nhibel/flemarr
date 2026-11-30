@@ -99,7 +99,7 @@ export function linkTargetUrl(url: string, body: string): string | null {
  * miss, a body that is neither an image nor a link, too many hops).
  * Throws on a network failure.
  */
-async function fetchImage(url: string): Promise<{ url: string; response: Response } | null> {
+async function fetchImage(url: string): Promise<BoxartImage | null> {
   let current = url;
   for (let hop = 0; hop <= MAX_LINK_HOPS; hop += 1) {
     const response = await loggedFetch(current);
@@ -152,19 +152,25 @@ export async function findBoxart(url: string): Promise<string | null> {
   return null;
 }
 
+/** A thumbnail image and the URL that served it, symlinks resolved. */
+export interface BoxartImage {
+  url: string;
+  response: Response;
+}
+
 /**
  * The thumbnail image, from its mirror when the provider fails, symlinks
  * followed: a URL cached before links were resolved still serves the
  * image. Null when neither serves an image.
  */
-export async function fetchBoxart(url: string): Promise<Response | null> {
+export async function fetchBoxart(url: string): Promise<BoxartImage | null> {
   const mirror = mirrorOf(url);
-  if (mirror === null) return (await fetchImage(url))?.response ?? null;
+  if (mirror === null) return fetchImage(url);
   try {
     const image = await fetchImage(url);
-    if (image !== null) return image.response;
+    if (image !== null) return image;
   } catch {
     // The provider is down: the mirror answers instead.
   }
-  return (await fetchImage(mirror))?.response ?? null;
+  return fetchImage(mirror);
 }
