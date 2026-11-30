@@ -124,12 +124,10 @@ export default defineConfig({
     // pseudo-elements allow. Safari ignores them and keeps its own.
     //
     // scrollbar-color is inherited, so the root carries it for every
-    // scrolling element; scrollbar-width is not, hence the universal rule.
+    // scrolling element. The width stays the browser's: `thin` was tried
+    // and found too thin to grab, even with a mouse.
     ':root': {
       scrollbarColor: 'token(colors.fg.faint) transparent',
-    },
-    '*': {
-      scrollbarWidth: 'thin',
     },
   },
   theme: {
