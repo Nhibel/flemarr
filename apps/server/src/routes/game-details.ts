@@ -34,18 +34,19 @@ gameDetailsRoute.get('/dats/:id/games/:gameId/boxart', async (c) => {
     return errorJson(c, 404, 'NOT_FOUND', 'No boxart for this game');
   }
 
-  let upstream: Response;
+  let image: Response | null;
   try {
-    upstream = await fetchBoxart(url);
+    image = await fetchBoxart(url);
   } catch (err) {
     return errorJson(c, 502, 'PROVIDER_ERROR', errorMessage(err, 'Boxart fetch failed'));
   }
-  if (!upstream.ok || upstream.body == null) {
-    return errorJson(c, 502, 'PROVIDER_ERROR', `Boxart fetch failed: ${upstream.status}`);
+  // Never pass on what is not an image: the browser would show it broken.
+  if (image === null || image.body == null) {
+    return errorJson(c, 502, 'PROVIDER_ERROR', 'Boxart fetch failed: no image upstream');
   }
 
-  return c.body(upstream.body, 200, {
-    'Content-Type': upstream.headers.get('content-type') ?? 'image/png',
+  return c.body(image.body, 200, {
+    'Content-Type': image.headers.get('content-type') ?? 'image/png',
     // Thumbnails are immutable in practice; let the browser cache hard.
     'Cache-Control': 'public, max-age=604800, immutable',
   });

@@ -6,6 +6,7 @@ import {
   mirrorOf,
   findBoxart,
   fetchBoxart,
+  linkTargetUrl,
 } from '../services/game-details/libretro.js';
 
 describe('libretroSystemDir', () => {
@@ -87,7 +88,8 @@ describe('findBoxart / fetchBoxart', () => {
     const fetchMock = vi.fn((url: string) => {
       const outcome = answer(url);
       if (outcome instanceof Error) return Promise.reject(outcome);
-      return Promise.resolve(new Response(url, { status: outcome }));
+      const headers = { 'content-type': 'image/png' };
+      return Promise.resolve(new Response(url, { status: outcome, headers }));
     });
     vi.stubGlobal('fetch', fetchMock);
     return fetchMock;
@@ -123,6 +125,84 @@ describe('findBoxart / fetchBoxart', () => {
   it('fetches the bytes from the mirror when the provider fails', async () => {
     stubFetch((url) => (url === SMW ? 404 : 200));
     const response = await fetchBoxart(SMW);
-    expect(await response.text()).toBe(SMW_MIRROR);
+    expect(await response?.text()).toBe(SMW_MIRROR);
+  });
+});
+
+const DKC_DIR =
+  'https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Super_Nintendo_Entertainment_System/master/Named_Boxarts/';
+const DKC_REV2 = `${DKC_DIR}Donkey%20Kong%20Country%20(USA)%20(Rev%202).png`;
+const DKC = `${DKC_DIR}Donkey%20Kong%20Country%20(USA).png`;
+
+describe('linkTargetUrl', () => {
+  it('points at the named file in the same directory', () => {
+    expect(linkTargetUrl(DKC_REV2, 'Donkey Kong Country (USA).png')).toBe(DKC);
+  });
+
+  it('refuses a target outside the directory', () => {
+    expect(linkTargetUrl(DKC_REV2, '../Named_Titles/Donkey Kong Country (USA).png')).toBeNull();
+    expect(linkTargetUrl(DKC_REV2, '..\\secret.png')).toBeNull();
+  });
+
+  it('refuses a body that is not a thumbnail name', () => {
+    expect(linkTargetUrl(DKC_REV2, '404: Not Found')).toBeNull();
+    expect(linkTargetUrl(DKC_REV2, '')).toBeNull();
+  });
+});
+
+describe('symlinks on the mirror', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const PNG = { 'content-type': 'image/png' };
+  const TEXT = { 'content-type': 'text/plain; charset=utf-8' };
+
+  // `links` maps a URL to the file name its symlink body holds; `images`
+  // lists the URLs holding a real image. Everything else is a 404.
+  function stubRaw(links: Record<string, string>, images: string[]) {
+    const fetchMock = vi.fn((url: string, init?: RequestInit) => {
+      const body = init?.method === 'HEAD' ? null : undefined;
+      const link = links[url];
+      if (link !== undefined) return Promise.resolve(new Response(body ?? link, { headers: TEXT }));
+      if (images.includes(url))
+        return Promise.resolve(new Response(body ?? 'PNG', { headers: PNG }));
+      return Promise.resolve(new Response(null, { status: 404 }));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  }
+
+  it('finds the file a symlink points to', async () => {
+    stubRaw({ [DKC_REV2]: 'Donkey Kong Country (USA).png' }, [DKC]);
+    expect(await findBoxart(DKC_REV2)).toBe(DKC);
+  });
+
+  it('serves the image behind a symlink cached before links were followed', async () => {
+    stubRaw({ [DKC_REV2]: 'Donkey Kong Country (USA).png' }, [DKC]);
+    const response = await fetchBoxart(DKC_REV2);
+    expect(response?.headers.get('content-type')).toBe('image/png');
+    expect(await response?.text()).toBe('PNG');
+  });
+
+  it('reports a miss when a symlink points to a missing file', async () => {
+    stubRaw({ [DKC_REV2]: 'Donkey Kong Country (USA).png' }, []);
+    expect(await findBoxart(DKC_REV2)).toBeNull();
+    expect(await fetchBoxart(DKC_REV2)).toBeNull();
+  });
+
+  it('gives up on a symlink loop', async () => {
+    const fetchMock = stubRaw(
+      {
+        [DKC_REV2]: 'Donkey Kong Country (USA).png',
+        [DKC]: 'Donkey Kong Country (USA) (Rev 2).png',
+      },
+      [],
+    );
+    expect(await fetchBoxart(DKC_REV2)).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('never serves a text body as an image', async () => {
+    stubRaw({ [DKC_REV2]: '404: Not Found' }, []);
+    expect(await fetchBoxart(DKC_REV2)).toBeNull();
   });
 });

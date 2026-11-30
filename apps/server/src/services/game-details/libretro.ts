@@ -57,16 +57,84 @@ export function mirrorOf(url: string): string | null {
   return `${MIRROR_BASE_URL}/${encodeURIComponent(repository)}/master/${path.join('/')}`;
 }
 
-/** Does the thumbnail exist upstream? HEAD probe, no body transferred. */
-export async function probeBoxart(url: string): Promise<boolean> {
-  const res = await loggedFetch(url, { method: 'HEAD', redirect: 'follow' });
-  return res.ok;
+// raw.githubusercontent.com does not follow git symlinks: for a link it
+// answers 200 text/plain whose body is the target's file name. The
+// thumbnail repositories use links for revisions sharing a cover ("Donkey
+// Kong Country (USA) (Rev 2).png" -> "Donkey Kong Country (USA).png"), all
+// pointing into the same directory in one hop. Two hops leave a margin.
+const MAX_LINK_HOPS = 2;
+// A link body is a file name, well under this; anything larger is not one.
+const MAX_LINK_BYTES = 1024;
+// A plain file name: no directory part, so a link cannot leave the
+// thumbnail directory it was found in.
+const LINK_TARGET = /^[^/\\]{1,255}\.png$/;
+
+function contentType(response: Response): string {
+  return response.headers.get('content-type') ?? '';
+}
+
+function isImage(response: Response): boolean {
+  return contentType(response).startsWith('image/');
+}
+
+function mayBeLink(response: Response): boolean {
+  const length = Number(response.headers.get('content-length') ?? 0);
+  return contentType(response).startsWith('text/plain') && length <= MAX_LINK_BYTES;
 }
 
 /**
- * Where the thumbnail is found: the provider, else its mirror. Null when
- * neither has it. Throws only when a probe failed on the network and no
- * probe found it, so an outage is never cached as "no boxart".
+ * The URL a symlink body points to: the file it names, next to `url`.
+ * Null when the body is not a plain thumbnail file name.
+ */
+export function linkTargetUrl(url: string, body: string): string | null {
+  const target = body.trim();
+  if (!LINK_TARGET.test(target)) return null;
+  const directory = url.slice(0, url.lastIndexOf('/') + 1);
+  return directory + encodeURIComponent(target);
+}
+
+/**
+ * GET `url`, following the symlinks raw GitHub serves as text. The image
+ * response and the URL it came from; null when there is no image there (a
+ * miss, a body that is neither an image nor a link, too many hops).
+ * Throws on a network failure.
+ */
+async function fetchImage(url: string): Promise<{ url: string; response: Response } | null> {
+  let current = url;
+  for (let hop = 0; hop <= MAX_LINK_HOPS; hop += 1) {
+    const response = await loggedFetch(current);
+    if (response.ok && isImage(response)) return { url: current, response };
+    if (!response.ok || !mayBeLink(response)) {
+      await response.body?.cancel();
+      return null;
+    }
+    const target = linkTargetUrl(current, await response.text());
+    if (target === null) return null;
+    current = target;
+  }
+  return null;
+}
+
+/**
+ * Where the thumbnail at `url` really is: `url` itself, the file a
+ * symlink there points to, or null when there is none. HEAD first, so
+ * most probes transfer no body; only a link costs a GET.
+ */
+export async function probeBoxart(url: string): Promise<string | null> {
+  const head = await loggedFetch(url, { method: 'HEAD', redirect: 'follow' });
+  if (!head.ok) return null;
+  if (!mayBeLink(head)) return url;
+  const image = await fetchImage(url);
+  if (image === null) return null;
+  await image.response.body?.cancel();
+  return image.url;
+}
+
+/**
+ * Where the thumbnail is found: the provider, else its mirror, symlinks
+ * resolved. Null when neither has it. Throws only when a probe failed on
+ * the network and no probe found it, so an outage is never cached as "no
+ * boxart".
  */
 export async function findBoxart(url: string): Promise<string | null> {
   const mirror = mirrorOf(url);
@@ -74,7 +142,8 @@ export async function findBoxart(url: string): Promise<string | null> {
   let networkError: unknown = null;
   for (const candidate of candidates) {
     try {
-      if (await probeBoxart(candidate)) return candidate;
+      const found = await probeBoxart(candidate);
+      if (found !== null) return found;
     } catch (err) {
       networkError = err;
     }
@@ -83,15 +152,19 @@ export async function findBoxart(url: string): Promise<string | null> {
   return null;
 }
 
-/** The thumbnail's bytes, from its mirror when the provider fails. */
-export async function fetchBoxart(url: string): Promise<Response> {
+/**
+ * The thumbnail image, from its mirror when the provider fails, symlinks
+ * followed: a URL cached before links were resolved still serves the
+ * image. Null when neither serves an image.
+ */
+export async function fetchBoxart(url: string): Promise<Response | null> {
   const mirror = mirrorOf(url);
-  if (mirror === null) return loggedFetch(url);
+  if (mirror === null) return (await fetchImage(url))?.response ?? null;
   try {
-    const response = await loggedFetch(url);
-    if (response.ok) return response;
+    const image = await fetchImage(url);
+    if (image !== null) return image.response;
   } catch {
     // The provider is down: the mirror answers instead.
   }
-  return loggedFetch(mirror);
+  return (await fetchImage(mirror))?.response ?? null;
 }
