@@ -2,6 +2,11 @@
 
 Every version published as a Docker image (`ghcr.io/nhibel/flemarr`). Upgrading keeps your data; see [docs/backup-and-upgrade.md](./docs/backup-and-upgrade.md).
 
+## Unreleased
+
+- Boxarts of revisions sharing their cover with another release ("Donkey Kong Country (USA) (Rev 2)", about 7% of SNES games) showed as a broken image: the GitHub copy of libretro-thumbnails serves them as git symlinks, which are now followed. Boxarts already cached repair themselves, no rescan needed.
+- A boxart that fails to load shows the game's initial, like a game without one, instead of the browser's broken-image icon.
+
 ## 0.1.9 — 2026-11-29
 
 - Changing the number of games per page no longer reloads the boxarts already shown; "Tout" shows them too (it showed none).
