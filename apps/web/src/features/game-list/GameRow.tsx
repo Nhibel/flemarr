@@ -6,6 +6,7 @@ import type { Ownership } from '@/lib/missing-games.js';
 import { formatSize } from '@/lib/format.js';
 import { gameMetaLine, totalSize } from './game-meta.js';
 import { MobyGamesLink } from './MobyGamesLink.js';
+import { useBoxartSrc } from './use-boxart-src.js';
 
 interface Props {
   game: Game;
@@ -60,6 +61,7 @@ export function GameRow({
   // would be rescaled by the live font-size control
   // (src/lib/use-font-scale.ts) independently of the image inside it.
   const artSize = mode === 'compact' ? '0px' : '44px';
+  const boxart = useBoxartSrc(boxartSrc);
   return (
     <div
       role="option"
@@ -108,10 +110,11 @@ export function GameRow({
       />
 
       {mode !== 'compact' &&
-        (boxartSrc ? (
+        (boxart.src ? (
           <img
-            src={boxartSrc}
+            src={boxart.src}
             alt=""
+            onError={boxart.onError}
             loading="lazy"
             style={{ width: artSize, height: artSize }}
             className={css({

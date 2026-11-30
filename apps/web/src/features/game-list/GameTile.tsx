@@ -4,6 +4,7 @@ import { StatusTag } from '@/components/StatusTag.js';
 import type { Ownership } from '@/lib/missing-games.js';
 import { gameMetaLine } from './game-meta.js';
 import { MobyGamesLink } from './MobyGamesLink.js';
+import { useBoxartSrc } from './use-boxart-src.js';
 
 interface Props {
   game: Game;
@@ -160,11 +161,13 @@ export function GameTile({
 }
 
 function TileArt({ game, boxartSrc }: { game: Game; boxartSrc?: string }) {
-  if (boxartSrc) {
+  const boxart = useBoxartSrc(boxartSrc);
+  if (boxart.src) {
     return (
       <img
-        src={boxartSrc}
+        src={boxart.src}
         alt=""
+        onError={boxart.onError}
         loading="lazy"
         className={css({ w: '100%', h: '100%', objectFit: 'contain' })}
       />

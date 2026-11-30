@@ -43,6 +43,15 @@ describe('GameTile', () => {
     expect(screen.getByText('L')).toBeInTheDocument();
   });
 
+  it('shows the initial when the boxart fails to load', () => {
+    const { container } = renderTile({ boxartSrc: '/api/boxart' });
+    const img = container.querySelector('img');
+    if (img === null) throw new Error('no boxart image');
+    fireEvent.error(img);
+    expect(container.querySelector('img')).toBeNull();
+    expect(screen.getByText('L')).toBeInTheDocument();
+  });
+
   it('shows the region and size', () => {
     renderTile();
     expect(screen.getByText('USA · 1.0 MB')).toBeInTheDocument();

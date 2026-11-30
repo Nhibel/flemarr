@@ -58,6 +58,15 @@ describe('GameRow', () => {
     expect(screen.getByText('S')).toBeInTheDocument();
   });
 
+  it("shows the title's initial when the boxart fails to load", () => {
+    const { container } = renderRow({ boxartSrc: '/api/boxart/smw' });
+    const img = container.querySelector('img');
+    if (img === null) throw new Error('no boxart image');
+    fireEvent.error(img);
+    expect(container.querySelector('img')).toBeNull();
+    expect(screen.getByText('S')).toBeInTheDocument();
+  });
+
   it('shows the ownership tag from the last scan', () => {
     renderRow({ ownership: 'wrongName' });
     expect(screen.getByText('Mal nommé')).toBeInTheDocument();
