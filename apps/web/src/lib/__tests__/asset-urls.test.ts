@@ -4,7 +4,7 @@ import { gameBoxartUrl, systemIconUrl } from '../asset-urls.js';
 describe('asset URLs', () => {
   it('encodes ids that hold path characters', () => {
     expect(gameBoxartUrl('dat/1', 'Game (USA) #2')).toBe(
-      '/api/dats/dat%2F1/games/Game%20(USA)%20%232/boxart',
+      '/api/dats/dat%2F1/games/Game%20(USA)%20%232/boxart?v=2',
     );
   });
 

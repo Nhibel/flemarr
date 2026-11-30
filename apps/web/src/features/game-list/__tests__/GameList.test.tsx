@@ -202,7 +202,7 @@ describe('GameList', () => {
     await waitFor(() => {
       const img = container.querySelector('img');
       expect(img).not.toBeNull();
-      expect(img?.getAttribute('src')).toBe('/api/dats/dat-1/games/a/boxart');
+      expect(img?.getAttribute('src')).toBe('/api/dats/dat-1/games/a/boxart?v=2');
     });
     // one img for the found boxart only; the others show placeholders
     expect(container.querySelectorAll('img')).toHaveLength(1);
