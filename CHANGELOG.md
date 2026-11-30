@@ -8,6 +8,7 @@ Every version published as a Docker image (`ghcr.io/nhibel/flemarr`). Upgrading 
 - A boxart that fails to load shows the game's initial, like a game without one, instead of the browser's broken-image icon. Boxarts are asked for again once, so a browser that cached the broken ones gets the real images.
 - The boxart proxy tells where each image came from, in an `X-Boxart-Source` response header (browser network tab).
 - The search field of "Ajouter un système", and the fields of the archive.org source form and of the new-folder menu, had the same colour as their panel and could not be seen.
+- Scrollbars take the theme's colours, thin, instead of the browser's grey ones (Chrome, Edge, Firefox; Safari keeps its own).
 
 ## 0.1.9 — 2026-11-29
 
