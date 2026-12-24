@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import chdman from 'chdman';
 import { computeCrc32 } from '@/lib/crc32.js';
 import { logger } from '@/lib/logger.js';
+import { resolveTempDir } from '@/lib/temp-dir.js';
 import type { Game, Rom } from '@shared/dat.js';
 import type { CrcIndex } from './matcher.js';
 import type { ScanMatch } from '@shared/scan.js';
@@ -36,7 +37,10 @@ import type { ScanMatch } from '@shared/scan.js';
  * would read as permanently missing one file forever.
  */
 export async function matchChdFile(filePath: string, index: CrcIndex): Promise<ScanMatch[]> {
-  const scratchDir = join(tmpdir(), `flemarr-chd-scan-${randomUUID()}`);
+  const scratchDir = join(
+    resolveTempDir(process.env, tmpdir()),
+    `flemarr-chd-scan-${randomUUID()}`,
+  );
 
   try {
     await mkdir(scratchDir, { recursive: true });

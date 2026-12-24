@@ -14,6 +14,10 @@ services:
     environment:
       - PORT=3000
       - FLEMARR_DATA_DIR=/data
+      # Staged browser downloads and the chdman scratch dirs. Whole disc
+      # images pass through here, so they go in a volume: left on the
+      # container's own /tmp they would fill the host's system disk.
+      - FLEMARR_TEMP_DIR=/tmp/flemarr
       # The single library root. Browsing, scan and download are confined to
       # it; in the app you navigate inside it to pick (or create) subfolders.
       - ROMS_ROOT=/roms
@@ -28,12 +32,17 @@ services:
     volumes:
       # SQLite DB + DAT cache — survives container recreation.
       - flemarr-data:/data
+      # Scratch space (see FLEMARR_TEMP_DIR). Nothing here needs to survive
+      # — staged downloads are cleared at every start — it is a volume only
+      # to keep multi-gigabyte files off the container's writable layer.
+      - flemarr-temp:/tmp/flemarr
       # Your ROM library, mounted at /roms. Set ROMS_HOST_DIR in .env to your
       # library path; defaults to ./roms next to this file (created empty if
       # absent, so the stack always comes up).
       - ${ROMS_HOST_DIR:-./roms}:/roms
 
 volumes:
+  flemarr-temp:
   flemarr-data:
     # A fixed name, not prefixed with the stack name: the data survives a
     # renamed stack, and docs/backup-and-upgrade.md can address the volume

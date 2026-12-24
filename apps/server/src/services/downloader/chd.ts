@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import chdman from 'chdman';
 import { computeCrc32 } from '@/lib/crc32.js';
 import { logger } from '@/lib/logger.js';
+import { resolveTempDir } from '@/lib/temp-dir.js';
 import type { Rom } from '@shared/dat.js';
 
 export interface ConvertGameResult {
@@ -40,7 +41,10 @@ export async function convertGameToChd(
 
   const cuePath = join(destinationDir, cueRom.name);
   const chdPath = join(destinationDir, `${basename(cueRom.name, '.cue')}.chd`);
-  const scratchDir = join(tmpdir(), `flemarr-chd-verify-${randomUUID()}`);
+  const scratchDir = join(
+    resolveTempDir(process.env, tmpdir()),
+    `flemarr-chd-verify-${randomUUID()}`,
+  );
 
   const start = Date.now();
   logger.info({ cuePath }, 'CHD conversion started');

@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { resolveTempDir } from '@/lib/temp-dir.js';
 import type {
   Delivery,
   DownloadEvent,
@@ -9,8 +10,14 @@ import type {
 } from '@shared/download.js';
 
 // Browser-target files are staged here (outside any library root — they
-// never get placed, only served once and then deleted).
-export const BROWSER_STAGING_DIR = join(tmpdir(), 'flemarr-browser-dl');
+// never get placed, only served and then deleted, once the client has had
+// the last byte: until then the staged copy is what a resumed download
+// reads from). FLEMARR_TEMP_DIR moves this off the OS temp dir, which in a
+// container is the writable layer of the system disk.
+export const BROWSER_STAGING_DIR = join(
+  resolveTempDir(process.env, tmpdir()),
+  'flemarr-browser-dl',
+);
 
 export interface DownloadItemState {
   gameId: string;

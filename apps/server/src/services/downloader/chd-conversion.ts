@@ -4,6 +4,7 @@ import { join, basename } from 'node:path';
 import { tmpdir } from 'node:os';
 import { getDat } from '@/services/dat/store.js';
 import { logger } from '@/lib/logger.js';
+import { resolveTempDir } from '@/lib/temp-dir.js';
 import type { Rom } from '@shared/dat.js';
 import { convertGameToChd } from './chd.js';
 import { BROWSER_STAGING_DIR, browserFileUrl } from './job-store.js';
@@ -80,7 +81,10 @@ export async function maybeConvertGameForBrowser(
 
   job.events.push({ type: 'game-converting', gameId });
 
-  const scratchDir = join(tmpdir(), `flemarr-chd-browser-${randomUUID()}`);
+  const scratchDir = join(
+    resolveTempDir(process.env, tmpdir()),
+    `flemarr-chd-browser-${randomUUID()}`,
+  );
   try {
     await mkdir(scratchDir, { recursive: true });
     for (const item of gameItems) {

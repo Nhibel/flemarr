@@ -80,7 +80,7 @@ These three go in `.env`:
 | `BIND_ADDR`     | `127.0.0.1` | Host address the port binds to. Loopback by default, so the app is reachable **only from the machine itself**; `0.0.0.0` opens it to your LAN — see Security below. |
 | `PORT`          | `3000`      | Host port the app is published on.                                                                                                                                  |
 
-The compose file also sets `ROMS_ROOT=/roms` (the in-container library root that browsing, scans and downloads are confined to) and `FLEMARR_DATA_DIR=/data` (the SQLite database and DAT cache, in the `flemarr-data` volume); there is no reason to change them.
+The compose file also sets `ROMS_ROOT=/roms` (the in-container library root that browsing, scans and downloads are confined to), `FLEMARR_DATA_DIR=/data` (the SQLite database and DAT cache, in the `flemarr-data` volume) and `FLEMARR_TEMP_DIR=/tmp/flemarr` (scratch space for downloads staged for your browser and for `.chd` conversion, in the `flemarr-temp` volume — whole disc images pass through it, which is why it is a volume and not the container's own `/tmp`); there is no reason to change them.
 
 Everything else — the 1G1R preset, download concurrency, per-system folders, the archive.org account, where downloads land, `.chd` conversion — is set from the app's **Settings** page and stored in its database.
 
