@@ -2,6 +2,13 @@
 
 Every version published as a Docker image (`ghcr.io/nhibel/flemarr`). Upgrading keeps your data; see [docs/backup-and-upgrade.md](./docs/backup-and-upgrade.md).
 
+## 0.1.12 — 2026-12-24
+
+- **Browser downloads can be resumed.** A transfer cut halfway — a flaky connection, a closed laptop, a phone leaving wifi — now restarts where it stopped instead of being fetched again from archive.org. The server keeps the file it staged until your browser has had its last byte, where it used to delete it the moment the transfer stopped, and holds a finished lot for 6 hours instead of 30 minutes so a retry still finds it. This is what makes a disc image of several GB practical when the app is reached from outside the house.
+- Browser downloads announce their size, so the browser's download list shows real progress instead of an unknown total, and a truncated transfer is detected as one.
+- A lot saved as a single .zip still cannot be resumed — it is built as it is sent — but it now says so, and a browser restarts it rather than producing a corrupt archive.
+- **Scratch space moved off the container's own disk.** Files staged for your browser and the `.chd` conversion scratch go to the new `flemarr-temp` volume (`FLEMARR_TEMP_DIR=/tmp/flemarr`), so a lot of disc images fills that volume instead of the host's system disk. An existing stack that keeps its current `docker-compose.yml` behaves exactly as before; take the new one to get the volume.
+
 ## 0.1.11 — 2026-11-30
 
 - Boxarts load about twice as fast: they are fetched from libretro-thumbnails' GitHub copy first, instead of first asking thumbnails.libretro.com, empty since 2026-11-21, for a 404 each.
