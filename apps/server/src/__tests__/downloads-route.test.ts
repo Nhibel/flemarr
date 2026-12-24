@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { writeFile, rm } from 'node:fs/promises';
+import { writeFile, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { Hono } from 'hono';
@@ -113,12 +113,28 @@ describe('POST /api/downloads/:jobId/cancel', () => {
 describe('GET /api/dats/:id/downloads', () => {
   it("lists the DAT's running jobs", async () => {
     vi.mocked(runningDownloads).mockReturnValue([
-      { jobId: 'j1', datId: 'dat-001', target: 'browser', delivery: 'files', items: [], eventCount: 3 },
+      {
+        jobId: 'j1',
+        datId: 'dat-001',
+        target: 'browser',
+        delivery: 'files',
+        items: [],
+        eventCount: 3,
+      },
     ]);
     const res = await app.request('/api/dats/dat-001/downloads');
     expect(runningDownloads).toHaveBeenCalledWith('dat-001');
     expect(await res.json()).toEqual({
-      jobs: [{ jobId: 'j1', datId: 'dat-001', target: 'browser', delivery: 'files', items: [], eventCount: 3 }],
+      jobs: [
+        {
+          jobId: 'j1',
+          datId: 'dat-001',
+          target: 'browser',
+          delivery: 'files',
+          items: [],
+          eventCount: 3,
+        },
+      ],
     });
   });
 });
@@ -152,6 +168,31 @@ describe('GET /api/downloads/:jobId/events', () => {
 
 describe('GET /api/downloads/:jobId/items/:gameId/:romName', () => {
   const stagedPath = join(tmpdir(), 'flemarr-route-test.sfc');
+  // 9 bytes: every expected Content-Range below is written out of this.
+  const STAGED_BYTES = 'rom-bytes';
+  const URL = '/api/downloads/job-456/items/smw/ignored.sfc';
+
+  async function stageFile(): Promise<void> {
+    await writeFile(stagedPath, STAGED_BYTES);
+    vi.mocked(findBrowserFile).mockReturnValue({
+      path: stagedPath,
+      filename: 'Super Mario World (USA).sfc',
+    });
+  }
+
+  async function stagedFileExists(): Promise<boolean> {
+    return stat(stagedPath).then(
+      () => true,
+      () => false,
+    );
+  }
+
+  /** The route unlinks without awaiting it, so the check has to be given time. */
+  async function expectStagedFileGone(): Promise<void> {
+    await vi.waitFor(async () => {
+      expect(await stagedFileExists()).toBe(false);
+    });
+  }
 
   afterEach(async () => {
     await rm(stagedPath, { force: true });
@@ -163,16 +204,69 @@ describe('GET /api/downloads/:jobId/items/:gameId/:romName', () => {
     expect(res.status).toBe(404);
   });
 
-  it('streams the staged file with a Content-Disposition header', async () => {
-    await writeFile(stagedPath, 'rom-bytes');
-    vi.mocked(findBrowserFile).mockReturnValue({
-      path: stagedPath,
-      filename: 'Super Mario World (USA).sfc',
-    });
+  it('returns 404 when the staged copy is gone', async () => {
+    vi.mocked(findBrowserFile).mockReturnValue({ path: stagedPath, filename: 'gone.sfc' });
+    const res = await app.request(URL);
+    expect(res.status).toBe(404);
+  });
 
-    const res = await app.request('/api/downloads/job-456/items/smw/ignored.sfc');
+  it('streams the staged file with a Content-Disposition header', async () => {
+    await stageFile();
+
+    const res = await app.request(URL);
     expect(res.status).toBe(200);
     expect(res.headers.get('content-disposition')).toContain('Super Mario World (USA).sfc');
-    expect(await res.text()).toBe('rom-bytes');
+    expect(await res.text()).toBe(STAGED_BYTES);
+  });
+
+  it('announces resumability and the file size', async () => {
+    await stageFile();
+
+    const res = await app.request(URL);
+    await res.text();
+    expect(res.headers.get('accept-ranges')).toBe('bytes');
+    expect(res.headers.get('content-length')).toBe('9');
+  });
+
+  it('serves a requested range as 206', async () => {
+    await stageFile();
+
+    const res = await app.request(URL, { headers: { Range: 'bytes=2-5' } });
+    expect(res.status).toBe(206);
+    expect(res.headers.get('content-range')).toBe('bytes 2-5/9');
+    expect(res.headers.get('content-length')).toBe('4');
+    expect(await res.text()).toBe('m-by');
+  });
+
+  it('refuses a range that starts past the end', async () => {
+    await stageFile();
+
+    const res = await app.request(URL, { headers: { Range: 'bytes=20-' } });
+    expect(res.status).toBe(416);
+    expect(res.headers.get('content-range')).toBe('bytes */9');
+  });
+
+  it('keeps the staged file after a partial response, so it can be resumed', async () => {
+    await stageFile();
+
+    const res = await app.request(URL, { headers: { Range: 'bytes=0-3' } });
+    await res.text();
+    expect(await stagedFileExists()).toBe(true);
+  });
+
+  it('deletes the staged file once a full response went out', async () => {
+    await stageFile();
+
+    const res = await app.request(URL);
+    await res.text();
+    await expectStagedFileGone();
+  });
+
+  it('deletes the staged file once a resumed range reached the last byte', async () => {
+    await stageFile();
+
+    const res = await app.request(URL, { headers: { Range: 'bytes=4-' } });
+    expect(await res.text()).toBe('bytes');
+    await expectStagedFileGone();
   });
 });

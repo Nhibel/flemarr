@@ -1,10 +1,10 @@
 import { createReadStream } from 'node:fs';
-import { unlink } from 'node:fs/promises';
-import { Readable } from 'node:stream';
+import { stat, unlink } from 'node:fs/promises';
 // Node 20.6+: the global's typings in this project do not list `from`.
 import { ReadableStream as NodeReadableStream } from 'node:stream/web';
 import { Hono } from 'hono';
 import { streamSSE } from 'hono/streaming';
+import { parseByteRange, servedWindow } from '@/lib/byte-range.js';
 import { streamJobEvents } from '@/lib/job-event-stream.js';
 import { downloadRequestSchema } from '@shared/download.js';
 import {
@@ -70,8 +70,11 @@ downloadsRoute.get('/downloads/:jobId/events', (c) => {
   );
 });
 
-// Serves a validated browser-target file exactly once, then deletes the
-// staged copy — nothing in this flow is meant to persist on the server.
+// Serves a validated browser-target file, resumable, and deletes the staged
+// copy once the client has had its last byte — nothing in this flow is meant
+// to persist on the server, but a transfer that was cut must still have
+// something to resume from (a disc image over a phone's connection takes
+// hours, and re-fetching it from archive.org is the thing to avoid).
 downloadsRoute.get('/downloads/:jobId/items/:gameId/:romName', async (c) => {
   const jobId = c.req.param('jobId');
   const gameId = c.req.param('gameId');
@@ -82,16 +85,58 @@ downloadsRoute.get('/downloads/:jobId/items/:gameId/:romName', async (c) => {
     return errorJson(c, 404, 'NOT_FOUND', 'File not found or not ready');
   }
 
-  const nodeStream = createReadStream(file.path);
-  nodeStream.on('close', () => {
-    void unlink(file.path).catch(() => undefined);
-  });
+  // An empty file is a staged copy already deleted or never written: there
+  // is no ROM of zero bytes, and no range to serve from one either.
+  const size = await fileSize(file.path);
+  if (size === null || size === 0) {
+    return errorJson(c, 404, 'NOT_FOUND', 'File not found or not ready');
+  }
 
-  return c.body(Readable.toWeb(nodeStream) as ReadableStream, 200, {
+  const range = parseByteRange(c.req.header('range'), size);
+  if (range.kind === 'unsatisfiable') {
+    return c.body(null, 416, {
+      'Accept-Ranges': 'bytes',
+      'Content-Range': `bytes */${size}`,
+    });
+  }
+
+  const { start, end } = servedWindow(range, size);
+  const isPartial = range.kind === 'partial';
+
+  const nodeStream = createReadStream(file.path, { start, end });
+  // 'end', not 'close': 'close' also fires when the client aborts, which is
+  // exactly when the staged copy must stay. And only when this response
+  // carries the last byte — a client taking the file in chunks still needs
+  // the rest.
+  if (end === size - 1) {
+    nodeStream.on('end', () => {
+      void unlink(file.path).catch(() => undefined);
+    });
+  }
+
+  const headers: Record<string, string> = {
+    'Accept-Ranges': 'bytes',
     'Content-Type': 'application/octet-stream',
+    'Content-Length': String(end - start + 1),
     'Content-Disposition': attachmentHeader(file.filename),
-  });
+  };
+  if (isPartial) {
+    headers['Content-Range'] = `bytes ${start}-${end}/${size}`;
+  }
+
+  // ReadableStream.from, not Readable.toWeb — same reason as the archive
+  // route below: it reads only as fast as the client takes it.
+  const body = NodeReadableStream.from(nodeStream as AsyncIterable<Uint8Array>);
+  return c.body(body as unknown as ReadableStream, isPartial ? 206 : 200, headers);
 });
+
+/** The staged file's size, or null when it is no longer there. */
+async function fileSize(path: string): Promise<number | null> {
+  return stat(path).then(
+    (stats) => stats.size,
+    () => null,
+  );
+}
 
 /** `attachment` with a plain-ASCII fallback name and the real one beside it. */
 function attachmentHeader(filename: string): string {
@@ -138,6 +183,11 @@ downloadsRoute.get('/downloads/:jobId/archive', async (c) => {
     'Content-Type': 'application/zip',
     'Content-Length': String(size),
     'Content-Disposition': attachmentHeader(archiveName(job.datId)),
+    // Unlike a staged file, the .zip is built as it is sent: honouring a
+    // range would mean rebuilding it and throwing gigabytes away. Said out
+    // loud so a browser restarts the archive instead of resuming it into a
+    // corrupt file.
+    'Accept-Ranges': 'none',
   });
 });
 

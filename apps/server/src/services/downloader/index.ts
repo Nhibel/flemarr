@@ -26,6 +26,16 @@ export type { DownloadJobState } from './job-store.js';
 
 const JOB_RETENTION_MS = 30 * 60 * 1000;
 
+// A browser-target job holds the staged files a resumed download reads
+// from, and the route only deletes one when the client got its last byte.
+// Several gigabytes over a phone's connection outlive half an hour, so
+// these jobs are kept long enough for the transfer they are there for.
+const BROWSER_JOB_RETENTION_MS = 6 * 60 * 60 * 1000;
+
+function retentionMs(target: DownloadTarget): number {
+  return target === 'browser' ? BROWSER_JOB_RETENTION_MS : JOB_RETENTION_MS;
+}
+
 // Deletes a browser-target job's staged files without awaiting the deletions.
 function releaseBrowserFiles(job: DownloadJobState): void {
   for (const item of job.items) {
@@ -40,14 +50,15 @@ function releaseBrowserFiles(job: DownloadJobState): void {
 }
 
 function evictOldJobs(): void {
-  const cutoff = Date.now() - JOB_RETENTION_MS;
+  const now = Date.now();
   for (const [id, job] of downloadJobs) {
-    if (job.status !== 'running' && job.completedAt !== undefined && job.completedAt < cutoff) {
-      // Browser-target files that were never fetched by the client (tab
-      // closed, etc.) would otherwise leak in the OS temp dir forever.
-      if (job.target === 'browser') releaseBrowserFiles(job);
-      downloadJobs.delete(id);
-    }
+    if (job.status === 'running' || job.completedAt === undefined) continue;
+    if (job.completedAt >= now - retentionMs(job.target)) continue;
+
+    // Browser-target files that were never fetched by the client (tab
+    // closed, etc.) would otherwise leak in the temp dir forever.
+    if (job.target === 'browser') releaseBrowserFiles(job);
+    downloadJobs.delete(id);
   }
 }
 
