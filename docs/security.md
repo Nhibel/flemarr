@@ -62,7 +62,12 @@ This is option 2 with Cloudflare as the proxy, and it is how the homelab instanc
 Two consequences of going through Cloudflare, handled in the app:
 
 - **Idle connections are cut after ~100 s.** The download and scan event streams send a keep-alive comment every 30 s (`apps/server/src/lib/job-event-stream.ts`), so a long CHD conversion no longer freezes the progress shown.
-- **Large files through the tunnel.** "Browser" downloads stream ROM files (disc images of several hundred MB) through Cloudflare. Cloudflare's terms discourage serving large non-web content through its proxy on the free plan; "server" downloads, which land on the homelab's disk directly, avoid the question.
+- **Large files through the tunnel.** "Browser" downloads stream ROM files (disc images of several hundred MB, sometimes several GB) through Cloudflare. Three things to know, none of them a blocker:
+  - **Size is not capped.** The free plan's 100 MB limit applies to request _bodies_ (uploads), not responses. The ~100 s timeout only cuts _idle_ connections, and a transfer in progress is not idle.
+  - **They are resumable.** `GET /api/downloads/:jobId/items/:gameId/:romName` honours `Range` and advertises `Accept-Ranges: bytes`, and it deletes the staged copy only once the client has had the last byte — so a transfer cut on a mobile link resumes instead of being fetched again from archive.org. The browser-target job itself is kept for 6 hours (`apps/server/src/services/downloader/index.ts`) so the staged file is still there for the retry. The `.zip` of a whole lot is built as it is sent and cannot be resumed; it says so with `Accept-Ranges: none`.
+  - **The ToS question is about caching.** Cloudflare's self-serve terms discourage serving a disproportionate amount of non-HTML content through the CDN on the free plan. Add a **Rules → Cache Rules** entry on the hostname with the action **Bypass cache** and the clause stops applying by its own terms. Occasional personal volume is not the kind of use it targets; sustained hundreds of GB a month is.
+
+  "Server" downloads, which land on the homelab's disk directly, sidestep all of this.
 
 Optional defense in depth: check the `Cf-Access-Jwt-Assertion` header Cloudflare adds to every authenticated request (a Hono middleware verifying the JWT against the team's public keys and the application's audience tag). It would reject a request that reached the app without going through Access — the case where a port was published by mistake. Not built: the points above already close that path.
 
