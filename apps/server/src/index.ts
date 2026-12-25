@@ -1,3 +1,5 @@
+import { mkdir } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { serve } from '@hono/node-server';
 import { app } from '@/app.js';
 import { closeDb, dataDir } from '@/lib/db.js';
@@ -5,6 +7,7 @@ import { serveWeb } from '@/lib/serve-web.js';
 import { logger } from '@/lib/logger.js';
 import { warnIfNotWritable } from '@/lib/startup-checks.js';
 import { libraryRoot } from '@/lib/library-root.js';
+import { resolveTempDir } from '@/lib/temp-dir.js';
 import { BROWSER_STAGING_DIR } from '@/services/downloader/job-store.js';
 import { clearBrowserStaging } from '@/services/downloader/staging-cleanup.js';
 
@@ -34,7 +37,15 @@ logger.info(
   },
   'Flemarr starting',
 );
-if (romsRoot !== null) warnIfNotWritable(romsRoot);
+if (romsRoot !== null) warnIfNotWritable(romsRoot, 'library folder');
+
+// Said once at startup rather than as an EACCES in the middle of a download:
+// a Docker volume mounted here that the image does not own belongs to root,
+// and the server runs as UID 1000.
+const tempDir = resolveTempDir(process.env, tmpdir());
+await mkdir(tempDir, { recursive: true }).catch(() => undefined);
+warnIfNotWritable(tempDir, 'scratch dir (FLEMARR_TEMP_DIR)');
+
 // Awaited before listening: a lot started on this process is never in there.
 await clearBrowserStaging(BROWSER_STAGING_DIR);
 

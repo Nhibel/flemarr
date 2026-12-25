@@ -51,6 +51,7 @@ WORKDIR /app
 ENV NODE_ENV=production \
     PORT=3000 \
     FLEMARR_DATA_DIR=/data \
+    FLEMARR_TEMP_DIR=/tmp/flemarr \
     WEB_ROOT=/app/web \
     APP_VERSION=$APP_VERSION
 
@@ -61,6 +62,14 @@ COPY --from=builder /app/apps/web/dist ./web
 # Persist the SQLite DB / DAT cache under a volume, owned by the non-root user.
 RUN mkdir -p /data && chown -R node:node /data
 VOLUME /data
+
+# Scratch space: files staged for a browser download and the chdman scratch
+# dirs, whole disc images at a time. Created and chowned BEFORE the VOLUME,
+# like /data: a named volume mounted on a path the image owns inherits that
+# ownership, where one mounted on a path the image does not know stays
+# root:root and the server (UID 1000) cannot write in it.
+RUN mkdir -p /tmp/flemarr && chown -R node:node /tmp/flemarr
+VOLUME /tmp/flemarr
 
 USER node
 EXPOSE 3000
