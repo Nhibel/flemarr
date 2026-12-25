@@ -2,6 +2,11 @@
 
 Every version published as a Docker image (`ghcr.io/nhibel/flemarr`). Upgrading keeps your data; see [docs/backup-and-upgrade.md](./docs/backup-and-upgrade.md).
 
+## 0.1.13 — 2026-12-25
+
+- Downloads failed with `EACCES: permission denied, mkdir '/tmp/flemarr/flemarr-browser-dl'` on a stack that took 0.1.12's `flemarr-temp` volume. A Docker volume mounted on a path the image does not know belongs to `root`, and the server runs as UID 1000. The image now creates and owns that folder, like `/data`, so a fresh volume inherits the right owner. An existing `flemarr-temp` volume created by 0.1.12 stays owned by `root` and has to be fixed once: `docker run --rm -v <stack>_flemarr-temp:/t alpine chown -R 1000:1000 /t`, then restart the container.
+- The server says at startup when it cannot write to its scratch dir or to the library folder, instead of letting every download fail one by one later.
+
 ## 0.1.12 — 2026-12-24
 
 - **Browser downloads can be resumed.** A transfer cut halfway — a flaky connection, a closed laptop, a phone leaving wifi — now restarts where it stopped instead of being fetched again from archive.org. The server keeps the file it staged until your browser has had its last byte, where it used to delete it the moment the transfer stopped, and holds a finished lot for 6 hours instead of 30 minutes so a retry still finds it. This is what makes a disc image of several GB practical when the app is reached from outside the house.
